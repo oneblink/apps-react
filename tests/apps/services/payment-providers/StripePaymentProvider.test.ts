@@ -91,6 +91,7 @@ const paidCheckoutSession: SubmissionTypes.StripeCheckoutSession = {
       amount: 9995,
       created: 1700000000,
       status: 'succeeded',
+      receipt_number: '1234-5678',
       payment_method_details: {
         type: 'card',
         card: { brand: 'visa', last4: '4242' },
@@ -100,7 +101,9 @@ const paidCheckoutSession: SubmissionTypes.StripeCheckoutSession = {
 }
 
 function getReceiptItemLabels(
-  result: Awaited<ReturnType<StripePaymentProvider['verifyPaymentTransaction']>>,
+  result: Awaited<
+    ReturnType<StripePaymentProvider['verifyPaymentTransaction']>
+  >,
 ) {
   return result.receiptItems.map((item) => item.label)
 }
@@ -200,7 +203,7 @@ describe('StripePaymentProvider', () => {
         result.receiptItems.map((item) => [item.label, item.value]),
       ).toEqual([
         ['Submission Id', 'sub-123'],
-        ['Payment Reference', 'cs_test_123'],
+        ['Receipt Number', '1234-5678'],
         ['Customer Email', 'jenny@example.com'],
         ['Date', 'formatted-date'],
         ['Card Number', 'xxxx xxxx xxxx 4242'],
@@ -215,12 +218,28 @@ describe('StripePaymentProvider', () => {
       )
     })
 
-    test('should allow the payment reference to be copied', async () => {
+    test('should allow the receipt number to be copied', async () => {
       const result = await provider.verifyPaymentTransaction(validQuery)
       const item = result.receiptItems.find(
-        (item) => item.label === 'Payment Reference',
+        (item) => item.label === 'Receipt Number',
       )
       expect(item?.allowCopyToClipboard).toBe(true)
+    })
+
+    test('should omit the receipt number until Stripe has sent a receipt', async () => {
+      verifyPaymentTransaction.mockResolvedValue({
+        ...paidCheckoutSession,
+        payment_intent: {
+          ...paidCheckoutSession.payment_intent,
+          latest_charge: {
+            ...paidCheckoutSession.payment_intent.latest_charge,
+            receipt_number: null,
+          },
+        },
+      })
+      const result = await provider.verifyPaymentTransaction(validQuery)
+      expect(getReceiptItemLabels(result)).not.toContain('Receipt Number')
+      expect(getReceiptItemLabels(result)).toContain('Submission Id')
     })
 
     test('should treat a session that requires no payment as successful', async () => {
@@ -234,7 +253,6 @@ describe('StripePaymentProvider', () => {
       expect(result.transaction.isSuccess).toBe(true)
       expect(getReceiptItemLabels(result)).toEqual([
         'Submission Id',
-        'Payment Reference',
         'Customer Email',
         'Date',
         'Amount',
@@ -258,7 +276,7 @@ describe('StripePaymentProvider', () => {
       const result = await provider.verifyPaymentTransaction(validQuery)
       expect(getReceiptItemLabels(result)).toEqual([
         'Submission Id',
-        'Payment Reference',
+        'Receipt Number',
         'Customer Email',
         'Date',
         'Amount',
@@ -314,7 +332,6 @@ describe('StripePaymentProvider', () => {
         expect(result.transaction.errorMessage).toBe('Payment Cancelled')
         expect(getReceiptItemLabels(result)).toEqual([
           'Submission Id',
-          'Payment Reference',
           'Date',
           'Amount',
         ])
