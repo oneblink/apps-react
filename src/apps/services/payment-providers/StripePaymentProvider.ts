@@ -83,19 +83,20 @@ class StripePaymentProvider implements PaymentProvider<SubmissionEventTypes.Stri
     // this is a safeguard in case other payment methods are allowed.
     const isPending = isComplete && checkoutSession.payment_status === 'unpaid'
     const amountTotal = checkoutSession.amount_total
-    const cardLast4Digits =
-      checkoutSession.payment_intent?.latest_charge?.payment_method_details
-        ?.card?.last4
+    const latestCharge = checkoutSession.payment_intent?.latest_charge
+    const cardLast4Digits = latestCharge?.payment_method_details?.card?.last4
 
     return {
       receiptItems: prepareReceiptItems([
         generateSubmissionIdReceiptItem(this.formSubmissionResult.submissionId),
+        // Stripe only sets the receipt number once a receipt has been sent, so
+        // it is omitted until then
         generateReceiptItem({
-          className: 'ob-payment-receipt__payment-reference',
-          valueClassName: 'cypress-payment-receipt-payment-reference',
-          icon: 'shopping_cart',
-          label: 'Payment Reference',
-          value: checkoutSession.id,
+          className: 'ob-payment-receipt__receipt-number',
+          valueClassName: 'cypress-payment-receipt-receipt-number',
+          icon: 'confirmation_number',
+          label: 'Receipt Number',
+          value: latestCharge?.receipt_number,
           allowCopyToClipboard: true,
         }),
         generateReceiptItem({
