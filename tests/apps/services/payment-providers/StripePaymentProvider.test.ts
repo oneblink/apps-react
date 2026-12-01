@@ -203,6 +203,8 @@ describe('StripePaymentProvider', () => {
         result.receiptItems.map((item) => [item.label, item.value]),
       ).toEqual([
         ['Submission Id', 'sub-123'],
+        ['Payment ID', 'pi_123'],
+        ['Charge ID', 'ch_123'],
         ['Receipt Number', '1234-5678'],
         ['Customer Email', 'jenny@example.com'],
         ['Date', 'formatted-date'],
@@ -242,6 +244,29 @@ describe('StripePaymentProvider', () => {
       expect(getReceiptItemLabels(result)).toContain('Submission Id')
     })
 
+    test('should allow the payment and charge IDs to be copied', async () => {
+      const result = await provider.verifyPaymentTransaction(validQuery)
+      for (const label of ['Payment ID', 'Charge ID']) {
+        const item = result.receiptItems.find((item) => item.label === label)
+        expect(item?.allowCopyToClipboard).toBe(true)
+      }
+    })
+
+    test('should omit the charge ID when no payment has been attempted yet', async () => {
+      verifyPaymentTransaction.mockResolvedValue({
+        ...paidCheckoutSession,
+        status: 'open',
+        payment_status: 'unpaid',
+        payment_intent: {
+          ...paidCheckoutSession.payment_intent,
+          latest_charge: null,
+        },
+      })
+      const result = await provider.verifyPaymentTransaction(validQuery)
+      expect(getReceiptItemLabels(result)).toContain('Payment ID')
+      expect(getReceiptItemLabels(result)).not.toContain('Charge ID')
+    })
+
     test('should treat a session that requires no payment as successful', async () => {
       verifyPaymentTransaction.mockResolvedValue({
         ...paidCheckoutSession,
@@ -276,6 +301,8 @@ describe('StripePaymentProvider', () => {
       const result = await provider.verifyPaymentTransaction(validQuery)
       expect(getReceiptItemLabels(result)).toEqual([
         'Submission Id',
+        'Payment ID',
+        'Charge ID',
         'Receipt Number',
         'Customer Email',
         'Date',
