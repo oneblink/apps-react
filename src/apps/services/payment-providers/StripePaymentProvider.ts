@@ -89,6 +89,25 @@ class StripePaymentProvider implements PaymentProvider<SubmissionEventTypes.Stri
     return {
       receiptItems: prepareReceiptItems([
         generateSubmissionIdReceiptItem(this.formSubmissionResult.submissionId),
+        // The PaymentIntent only exists once the customer has submitted a
+        // payment and the Charge once a payment has been attempted, so these
+        // are omitted until then
+        generateReceiptItem({
+          className: 'ob-payment-receipt__payment-intent-id',
+          valueClassName: 'cypress-payment-receipt-payment-intent-id',
+          icon: 'payments',
+          label: 'Payment ID',
+          value: checkoutSession.payment_intent?.id,
+          allowCopyToClipboard: true,
+        }),
+        generateReceiptItem({
+          className: 'ob-payment-receipt__charge-id',
+          valueClassName: 'cypress-payment-receipt-charge-id',
+          icon: 'receipt_long',
+          label: 'Charge ID',
+          value: latestCharge?.id,
+          allowCopyToClipboard: true,
+        }),
         // Stripe only sets the receipt number once a receipt has been sent, so
         // it is omitted until then
         generateReceiptItem({
