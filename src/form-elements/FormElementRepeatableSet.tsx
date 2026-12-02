@@ -25,7 +25,7 @@ import {
 import useFormElementRepeatableSetEntries from '../hooks/useFormElementRepeatableSetEntries'
 import useElementAriaDescribedby from '../hooks/useElementAriaDescribedby'
 import MaterialIcon from '../components/MaterialIcon'
-import ElementDOMId from '../utils/elementDOMIds'
+import ElementDOMId, { getElementLabelDOMId } from '../utils/elementDOMIds'
 import { Collapse } from '@mui/material'
 import FormElementValidationMessage from '../components/renderer/FormElementValidationMessage'
 
@@ -413,7 +413,7 @@ function FormElementRepeatableSet({
   return (
     <div
       className={clsx('cypress-repeatable-set-element', validationClassName)}
-      aria-labelledby={`${id}-label`}
+      aria-labelledby={getElementLabelDOMId(id)}
       aria-describedby={ariaDescribedby}
       role="region"
     >

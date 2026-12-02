@@ -81,6 +81,7 @@ function FileCard({
         </div>
         <DropdownMenu
           readOnly={readOnly}
+          fileName={fileName}
           onDownload={onDownload}
           onRetry={onRetry}
           onRemove={onRemove}

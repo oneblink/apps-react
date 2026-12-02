@@ -21,6 +21,7 @@ import { attachmentsService } from '../apps'
 import useElementAriaDescribedby from '../hooks/useElementAriaDescribedby'
 import { LookupNotificationContext } from '../hooks/useLookupNotification'
 import FormElementValidationMessage from '../components/renderer/FormElementValidationMessage'
+import { getElementLabelDOMId } from '../utils/elementDOMIds'
 
 interface Props extends IsDirtyProps {
   id: string
@@ -212,7 +213,7 @@ function FormElementCompliance({
   return (
     <div
       className="cypress-compliance-element"
-      aria-labelledby={`${id}-label`}
+      aria-labelledby={getElementLabelDOMId(id)}
       aria-describedby={ariaDescribedby}
       role="region"
     >
@@ -230,7 +231,7 @@ function FormElementCompliance({
             <div
               className="buttons ob-buttons ob-buttons-radio cypress-radio-button-group"
               role="group"
-              aria-labelledby={`${id}-label`}
+              aria-labelledby={getElementLabelDOMId(id)}
               aria-describedby={ariaDescribedby}
             >
               {filteredOptions.map((option) => {

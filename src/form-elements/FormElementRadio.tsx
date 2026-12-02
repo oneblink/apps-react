@@ -16,6 +16,7 @@ import {
 import { LookupNotificationContext } from '../hooks/useLookupNotification'
 import useElementAriaDescribedby from '../hooks/useElementAriaDescribedby'
 import FormElementValidationMessage from '../components/renderer/FormElementValidationMessage'
+import { getElementLabelDOMId } from '../utils/elementDOMIds'
 
 type Props = {
   id: string
@@ -72,7 +73,7 @@ function FormElementRadio({
           {!element.buttons ? (
             <RadioGroup
               className="ob-radio-container"
-              aria-labelledby={`${id}-label`}
+              aria-labelledby={getElementLabelDOMId(id)}
               aria-describedby={ariaDescribedby}
               onBlur={setIsDirty}
             >
@@ -109,7 +110,7 @@ function FormElementRadio({
             <div
               className="buttons ob-buttons ob-buttons-radio cypress-radio-button-group"
               role="group"
-              aria-labelledby={`${id}-label`}
+              aria-labelledby={getElementLabelDOMId(id)}
               aria-describedby={ariaDescribedby}
             >
               {filteredOptions.map((option, index) => {

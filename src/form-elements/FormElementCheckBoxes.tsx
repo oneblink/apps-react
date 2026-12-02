@@ -18,6 +18,7 @@ import {
 import { LookupNotificationContext } from '../hooks/useLookupNotification'
 import useElementAriaDescribedby from '../hooks/useElementAriaDescribedby'
 import FormElementValidationMessage from '../components/renderer/FormElementValidationMessage'
+import { getElementLabelDOMId } from '../utils/elementDOMIds'
 
 type Props = {
   id: string
@@ -136,7 +137,7 @@ function FormElementCheckboxes({
             <div
               className="buttons ob-buttons ob-buttons-radio"
               role="group"
-              aria-labelledby={`${id}-label`}
+              aria-labelledby={getElementLabelDOMId(id)}
               aria-describedby={ariaDescribedby}
             >
               {filteredOptions.map((option, index) => {
@@ -170,7 +171,7 @@ function FormElementCheckboxes({
             <div
               role="group"
               className="ob-checkbox-container"
-              aria-labelledby={`${id}-label`}
+              aria-labelledby={getElementLabelDOMId(id)}
               aria-describedby={ariaDescribedby}
             >
               {filteredOptions.map((option, index) => {

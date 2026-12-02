@@ -6,6 +6,7 @@ import MaterialIcon from '../../MaterialIcon'
 
 interface Props {
   readOnly: boolean
+  fileName: string
   /** If set to `undefined`, the remove button will be hidden */
   onRemove: (() => void) | undefined
   onDownload?: () => void
@@ -17,6 +18,7 @@ interface Props {
 
 const DropdownMenu = ({
   readOnly,
+  fileName,
   onRemove,
   onDownload,
   onRetry,
@@ -47,6 +49,7 @@ const DropdownMenu = ({
         <button
           type="button"
           className="button ob-files__menu-button cypress-file-menu-button"
+          aria-label={`More options for ${fileName}`}
           aria-haspopup="true"
           aria-controls="dropdown-menu"
           onClick={isShowingMore ? hideMore : showMore}
