@@ -13,7 +13,7 @@
 <h1>Type Alias FlowInstanceNodeMeta</h1></div>
 <div class="tsd-signature"><span class="tsd-signature-keyword">type</span> <span class="tsd-kind-type-alias">FlowInstanceNodeMeta</span> <span class="tsd-signature-symbol">=</span> <span class="tsd-signature-symbol">{</span><br/>    <a class="tsd-kind-property" href="#description">description</a><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#isafterclarificationrequiredstep">isAfterClarificationRequiredStep</a><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">boolean</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#isafterdeniedstep">isAfterDeniedStep</a><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">boolean</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#isclarificationrequiredinconcurrentstep">isClarificationRequiredInConcurrentStep</a><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">boolean</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#isconcurrentwithnext">isConcurrentWithNext</a><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">boolean</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#isconcurrentwithprevious">isConcurrentWithPrevious</a><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">boolean</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#isdeniedinconcurrentstep">isDeniedInConcurrentStep</a><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">boolean</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#ispaymentstep">isPaymentStep</a><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">boolean</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#parentsteplabelsid">parentStepLabelsId</a><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#status">status</a><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-symbol">{</span> <span class="tsd-kind-property">label</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">;</span> <span class="tsd-kind-property">value</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">string</span> <span class="tsd-signature-symbol">}</span><span class="tsd-signature-symbol">;</span><br/><span class="tsd-signature-symbol">}</span></div><aside class="tsd-sources">
 <ul>
-<li>Defined in node_modules/@oneblink/types/typescript/approvals.d.ts:64</li></ul></aside>
+<li>Defined in node_modules/@oneblink/types/typescript/approvals.d.ts:67</li></ul></aside>
 <section class="tsd-panel-group tsd-index-group">
 <section class="tsd-panel tsd-index-panel">
 <details class="tsd-index-content tsd-accordion" open><summary class="tsd-accordion-summary tsd-index-summary"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>
@@ -41,70 +41,71 @@
 <div class="tsd-comment tsd-typography"><p>Description of node's state</p>
 </div><aside class="tsd-sources">
 <ul>
-<li>Defined in node_modules/@oneblink/types/typescript/approvals.d.ts:79</li></ul></aside></section>
+<li>Defined in node_modules/@oneblink/types/typescript/approvals.d.ts:85</li></ul></aside></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="isafterclarificationrequiredstep"><span>is<wbr/>After<wbr/>Clarification<wbr/>Required<wbr/>Step</span><a href="#isafterclarificationrequiredstep" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">isAfterClarificationRequiredStep</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">boolean</span></div>
 <div class="tsd-comment tsd-typography"><p>Flow has been sent for clarification in previous step</p>
 </div><aside class="tsd-sources">
 <ul>
-<li>Defined in node_modules/@oneblink/types/typescript/approvals.d.ts:77</li></ul></aside></section>
+<li>Defined in node_modules/@oneblink/types/typescript/approvals.d.ts:83</li></ul></aside></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="isafterdeniedstep"><span>is<wbr/>After<wbr/>Denied<wbr/>Step</span><a href="#isafterdeniedstep" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">isAfterDeniedStep</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">boolean</span></div>
 <div class="tsd-comment tsd-typography"><p>Flow has been denied in previous step</p>
 </div><aside class="tsd-sources">
 <ul>
-<li>Defined in node_modules/@oneblink/types/typescript/approvals.d.ts:73</li></ul></aside></section>
+<li>Defined in node_modules/@oneblink/types/typescript/approvals.d.ts:76</li></ul></aside></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="isclarificationrequiredinconcurrentstep"><span>is<wbr/>Clarification<wbr/>Required<wbr/>In<wbr/>Concurrent<wbr/>Step</span><a href="#isclarificationrequiredinconcurrentstep" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">isClarificationRequiredInConcurrentStep</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">boolean</span></div>
-<div class="tsd-comment tsd-typography"><p>Approval requires clarification in step (always false if node is not concurrent)</p>
+<div class="tsd-comment tsd-typography"><p>Approval requires clarification in step (always false if node is not
+concurrent)</p>
 </div><aside class="tsd-sources">
 <ul>
-<li>Defined in node_modules/@oneblink/types/typescript/approvals.d.ts:75</li></ul></aside></section>
+<li>Defined in node_modules/@oneblink/types/typescript/approvals.d.ts:81</li></ul></aside></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="isconcurrentwithnext"><span>is<wbr/>Concurrent<wbr/>With<wbr/>Next</span><a href="#isconcurrentwithnext" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">isConcurrentWithNext</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">boolean</span></div>
 <div class="tsd-comment tsd-typography"><p>Node is concurrent with next node in flow</p>
 </div><aside class="tsd-sources">
 <ul>
-<li>Defined in node_modules/@oneblink/types/typescript/approvals.d.ts:88</li></ul></aside></section>
+<li>Defined in node_modules/@oneblink/types/typescript/approvals.d.ts:94</li></ul></aside></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="isconcurrentwithprevious"><span>is<wbr/>Concurrent<wbr/>With<wbr/>Previous</span><a href="#isconcurrentwithprevious" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">isConcurrentWithPrevious</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">boolean</span></div>
 <div class="tsd-comment tsd-typography"><p>Node is concurrent with previous node in flow</p>
 </div><aside class="tsd-sources">
 <ul>
-<li>Defined in node_modules/@oneblink/types/typescript/approvals.d.ts:86</li></ul></aside></section>
+<li>Defined in node_modules/@oneblink/types/typescript/approvals.d.ts:92</li></ul></aside></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="isdeniedinconcurrentstep"><span>is<wbr/>Denied<wbr/>In<wbr/>Concurrent<wbr/>Step</span><a href="#isdeniedinconcurrentstep" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">isDeniedInConcurrentStep</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">boolean</span></div>
 <div class="tsd-comment tsd-typography"><p>Approval is denied in this step (always false if node is not concurrent)</p>
 </div><aside class="tsd-sources">
 <ul>
-<li>Defined in node_modules/@oneblink/types/typescript/approvals.d.ts:71</li></ul></aside></section>
+<li>Defined in node_modules/@oneblink/types/typescript/approvals.d.ts:74</li></ul></aside></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="ispaymentstep"><code class="tsd-tag">Optional</code><span>is<wbr/>Payment<wbr/>Step</span><a href="#ispaymentstep" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">isPaymentStep</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">boolean</span></div>
 <div class="tsd-comment tsd-typography"><p>True when this node is a payment step rather than an approval</p>
 </div><aside class="tsd-sources">
 <ul>
-<li>Defined in node_modules/@oneblink/types/typescript/approvals.d.ts:90</li></ul></aside></section>
+<li>Defined in node_modules/@oneblink/types/typescript/approvals.d.ts:96</li></ul></aside></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="parentsteplabelsid"><span>parent<wbr/>Step<wbr/>Labels<wbr/>Id</span><a href="#parentsteplabelsid" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">parentStepLabelsId</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">string</span></div>
 <div class="tsd-comment tsd-typography"><p>An alternate id for parent that uses concurrent node labels e.g <code>Node Label 1_Node Label 2</code></p>
 </div><aside class="tsd-sources">
 <ul>
-<li>Defined in node_modules/@oneblink/types/typescript/approvals.d.ts:84</li></ul></aside></section>
+<li>Defined in node_modules/@oneblink/types/typescript/approvals.d.ts:90</li></ul></aside></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="status"><code class="tsd-tag">Optional</code><span>status</span><a href="#status" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">status</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-symbol">{</span> <span class="tsd-kind-property">label</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">;</span> <span class="tsd-kind-property">value</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">string</span> <span class="tsd-signature-symbol">}</span></div>
 <div class="tsd-comment tsd-typography"><p>The label and value of status e.g {label: 'Approved', value: 'APPROVED'}</p>
 </div><aside class="tsd-sources">
 <ul>
-<li>Defined in node_modules/@oneblink/types/typescript/approvals.d.ts:66</li></ul></aside></section></section></details></div>
+<li>Defined in node_modules/@oneblink/types/typescript/approvals.d.ts:69</li></ul></aside></section></section></details></div>
 <div class="col-sidebar">
 <div class="page-menu">
 <div class="tsd-navigation settings">
