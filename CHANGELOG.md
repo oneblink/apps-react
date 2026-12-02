@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [13.8.0] - 2026-12-02
+
 ### Added
 
 - Support for Stripe payment events in `paymentService` and `<PaymentReceipt />`
@@ -18,6 +20,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - `<MfaAuthenticatorAppDialog />` not displaying an error when an incorrect code is entered while setting up an authenticator app
+
+### Dependencies
+
+- update @oneblink/sdk-core to [10.4.0-beta.3](https://github.com/oneblink/sdk-core-js/blob/master/CHANGELOG.md) (from [10.3.0-beta.1](https://github.com/oneblink/sdk-core-js/blob/master/CHANGELOG.md))
 
 ## [13.7.0] - 2026-11-19
 
