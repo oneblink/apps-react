@@ -56,7 +56,17 @@ const DropdownMenu = ({
       tabIndex: 0,
       onClick: handleSelect,
       onKeyDown: (event: React.KeyboardEvent<HTMLAnchorElement>) => {
-        if (event.key === 'Enter' || event.key === ' ') {
+        if (event.key === 'Enter') {
+          event.preventDefault()
+          handleSelect()
+        } else if (event.key === ' ') {
+          event.preventDefault()
+        }
+      },
+      // Selecting on Space keydown moves focus to the trigger, which Firefox
+      // then clicks on keyup and reopens the menu
+      onKeyUp: (event: React.KeyboardEvent<HTMLAnchorElement>) => {
+        if (event.key === ' ') {
           event.preventDefault()
           handleSelect()
         }
