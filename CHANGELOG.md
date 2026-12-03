@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - files element add and file menu buttons not announcing the element label, required state, purpose or file name to screen readers
+- Date, Time and Date & Time elements: picker buttons are named after the element label, and the expected format is announced once a value is entered (an empty input already announces the format as its value)
 
 ## [13.8.0] - 2026-12-02
 

@@ -13,6 +13,7 @@ import useFormElementDateFromTo from '../hooks/useFormElementDateFromTo'
 import { LookupNotificationContext } from '../hooks/useLookupNotification'
 import useElementAriaDescribedby from '../hooks/useElementAriaDescribedby'
 import useFormDatePickerProps, {
+  PickerFormatDescription,
   PickerInputButton,
 } from '../hooks/form-date-picker/useFormDatePickerProps'
 import FormElementValidationMessage from '../components/renderer/FormElementValidationMessage'
@@ -99,6 +100,7 @@ function FormElementDateTime({
         element={element}
         required={element.required}
       >
+        <PickerFormatDescription id={id} format={shortDateTimeFormat} />
         <div className="field has-addons">
           <DateTimePicker
             label={element.label}
@@ -109,6 +111,7 @@ function FormElementDateTime({
           {!readOnly && (
             <PickerInputButton
               tooltip="Select date and time"
+              label={element.label}
               onClick={openDateTimePicker}
               icon="date_range"
             />

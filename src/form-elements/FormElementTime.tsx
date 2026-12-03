@@ -11,6 +11,7 @@ import { FormElementValueChangeHandler, IsDirtyProps } from '../types/form'
 import { LookupNotificationContext } from '../hooks/useLookupNotification'
 import useElementAriaDescribedby from '../hooks/useElementAriaDescribedby'
 import useFormDatePickerProps, {
+  PickerFormatDescription,
   PickerInputButton,
 } from '../hooks/form-date-picker/useFormDatePickerProps'
 import FormElementValidationMessage from '../components/renderer/FormElementValidationMessage'
@@ -84,6 +85,7 @@ function FormElementTime({
         element={element}
         required={element.required}
       >
+        <PickerFormatDescription id={id} format={timeFormat} />
         <div className="field has-addons">
           <TimePicker
             label={element.label}
@@ -94,6 +96,7 @@ function FormElementTime({
           {!readOnly && (
             <PickerInputButton
               tooltip="Select time"
+              label={element.label}
               onClick={openTimePicker}
               icon="schedule"
             />

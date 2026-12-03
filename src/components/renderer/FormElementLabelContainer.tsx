@@ -61,22 +61,27 @@ export function HintTooltip({
   const html = useReplaceableText(hint)
 
   return (
-    <Tooltip
-      title={<QuillHTML html={html} className="ob-hint-tooltip" />}
-      arrow
-      enterTouchDelay={0}
-      leaveTouchDelay={10000}
-      id={`${inputId}-hint`}
-    >
-      {/* Tooltip does not work with the MaterialIcon component - it must remain an i tag*/}
-      <i
-        className="material-icons has-text-grey ob-label__hint"
-        role="tooltip"
-        aria-label="More information"
+    <>
+      <Tooltip
+        title={<QuillHTML html={html} className="ob-hint-tooltip" />}
+        arrow
+        enterTouchDelay={0}
+        leaveTouchDelay={10000}
+        id={`${inputId}-hint-tooltip`}
       >
-        info
-      </i>
-    </Tooltip>
+        {/* Tooltip does not work with the MaterialIcon component - it must remain an i tag*/}
+        <i
+          className="material-icons has-text-grey ob-label__hint"
+          role="tooltip"
+          aria-label="More information"
+        >
+          info
+        </i>
+      </Tooltip>
+      {/* The tooltip is only rendered while open, so the hint is also rendered
+      visually hidden to allow inputs to reference it using aria-describedby */}
+      <QuillHTML html={html} className="is-sr-only" id={`${inputId}-hint`} />
+    </>
   )
 }
 

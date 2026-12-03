@@ -6,13 +6,57 @@ import { PopperProps, TextFieldProps, useMediaQuery } from '@mui/material'
 import Tooltip from '../../components/renderer/Tooltip'
 import MaterialIcon from '../../components/MaterialIcon'
 
+/**
+ * Convert a date-fns format (e.g. `dd/MM/yyyy h:mm a`) into a description that
+ * screen readers announce letter by letter (e.g. `D D/M M/Y Y Y Y h:m m
+ * AM/PM`). Abbreviations are kept, but spaced out so that `mm` is not read as
+ * "millimetre".
+ */
+export function getFormatDescription(dateFnsFormat: string) {
+  const meridiem = new Map([['a', 'AM/PM']])
+  return dateFnsFormat.replace(/y+|M+|d+|h+|H+|m+|s+|a/g, (token) => {
+    return (
+      meridiem.get(token) ??
+      token.replace(/y/g, 'Y').replace(/d/g, 'D').split('').join(' ')
+    )
+  })
+}
+
+function getFormatDescriptionId(id: string) {
+  return `${id}-format`
+}
+
+/**
+ * Visually hidden text describing the expected format of the picker input. It
+ * is referenced by the input using `aria-describedby`.
+ */
+export const PickerFormatDescription = React.memo(
+  function PickerFormatDescription({
+    id,
+    format,
+  }: {
+    id: string
+    format: string
+  }) {
+    return (
+      <span id={getFormatDescriptionId(id)} className="is-sr-only">
+        Format {getFormatDescription(format)}
+      </span>
+    )
+  },
+)
+
 export const PickerInputButton = React.memo(function PickerInputButton({
   icon,
   tooltip,
+  label,
   onClick,
 }: {
   icon: string
+  /** The visible tooltip and the start of the accessible name e.g. "Choose date" */
   tooltip: string
+  /** The label of the element the button belongs to */
+  label: string
   onClick: () => void
 }) {
   return (
@@ -22,6 +66,7 @@ export const PickerInputButton = React.memo(function PickerInputButton({
           onClick={onClick}
           className="button is-input-addon cypress-date-picker-button"
           type="button"
+          aria-label={`${tooltip} for ${label}`}
         >
           <span className="icon">
             <MaterialIcon>{icon}</MaterialIcon>
@@ -94,6 +139,8 @@ export default function useFormDatePickerProps({
     return value ? new Date(value) : null
   }, [value])
 
+  const hasValidValue = !!valueMemo && !isNaN(valueMemo.valueOf())
+
   const maxDateMemo = React.useMemo(
     () => (maxDate ? new Date(maxDate) : undefined),
     [maxDate],
@@ -144,7 +191,16 @@ export default function useFormDatePickerProps({
         textField: {
           id,
           placeholder: placeholder,
-          'aria-describedby': ariaDescribedby,
+          // While the input is empty, the field's own text already contains
+          // the format (e.g. DD/MM/YYYY), so the description is only added
+          // once there is a value to avoid announcing the format twice
+          'aria-describedby':
+            [
+              ariaDescribedby,
+              hasValidValue ? getFormatDescriptionId(id) : undefined,
+            ]
+              .filter(Boolean)
+              .join(' ') || undefined,
           'aria-required': required,
           onBlur,
           className: clsx('input ob-input', className),
