@@ -752,6 +752,23 @@ function OneBlinkFormBase({
     audience,
   })
 
+  // The accessible names start with the visible text ("Previous" / "Next")
+  // to meet WCAG 2.5.3 Label in Name.
+  const previousPageAriaLabel = React.useMemo(() => {
+    const previousPage = visiblePages[currentPageIndex - 1]
+    if (!previousPage) {
+      return 'Previous page unavailable, this is the first page'
+    }
+    return `Previous page: ${previousPage.label}, page ${currentPageIndex} of ${visiblePages.length}`
+  }, [currentPageIndex, visiblePages])
+  const nextPageAriaLabel = React.useMemo(() => {
+    const nextPage = visiblePages[currentPageIndex + 1]
+    if (!nextPage) {
+      return 'Next page unavailable, this is the last page'
+    }
+    return `Next page: ${nextPage.label}, page ${currentPageIndex + 2} of ${visiblePages.length}`
+  }, [currentPageIndex, visiblePages])
+
   // #endregion
   //
   //
@@ -1756,6 +1773,7 @@ function OneBlinkFormBase({
                                     type="button"
                                     onClick={goToPreviousPage}
                                     disabled={isFirstVisiblePage}
+                                    aria-label={previousPageAriaLabel}
                                     className="button is-light cypress-pages-previous"
                                   >
                                     <span className="icon">
@@ -1763,7 +1781,7 @@ function OneBlinkFormBase({
                                         keyboard_arrow_left
                                       </MaterialIcon>
                                     </span>
-                                    <span>Back</span>
+                                    <span>Previous</span>
                                   </button>
                                 </div>
                                 <div className="step-progress-mobile cypress-steps-mobile">
@@ -1792,6 +1810,7 @@ function OneBlinkFormBase({
                                     type="button"
                                     onClick={goToNextPage}
                                     disabled={isLastVisiblePage}
+                                    aria-label={nextPageAriaLabel}
                                     className="button is-light cypress-pages-next"
                                   >
                                     <span>Next</span>
