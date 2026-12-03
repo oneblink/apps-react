@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- submit button accessible name not starting with its visible label when submission is conditionally disabled
 - files element add and file menu buttons not announcing the element label, required state, purpose or file name to screen readers
 - Added descriptive accessible names to the page "Previous" and "Next" buttons
 

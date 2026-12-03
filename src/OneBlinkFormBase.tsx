@@ -777,6 +777,12 @@ function OneBlinkFormBase({
   //
   // #region Submissions
 
+  const submitButtonLabel = isInfoPage
+    ? 'Done'
+    : buttons?.submit?.label || 'Submit'
+  const submissionDisabledMessage =
+    'Submission disabled: Your inputs have not met the criteria for submission'
+
   const getCurrentSubmissionData = React.useCallback(
     (stripBinaryData: boolean) => {
       const { model, captchaTokens } = cleanFormSubmissionModel(
@@ -1857,15 +1863,21 @@ function OneBlinkFormBase({
                               )}
                               {isLastVisiblePage && (
                                 <Tooltip
+                                  describeChild
                                   title={
                                     submissionConditionallyEnabled
                                       ? ''
-                                      : 'Submission disabled: Your inputs have not met the criteria for submission'
+                                      : submissionDisabledMessage
                                   }
                                 >
                                   <span>
                                     <button
                                       type="submit"
+                                      aria-label={
+                                        submissionConditionallyEnabled
+                                          ? undefined
+                                          : `${submitButtonLabel}. ${submissionDisabledMessage}`
+                                      }
                                       className={clsx(
                                         'button ob-button is-success ob-button-submit cypress-submit-form-button cypress-submit-form',
                                         { 'is-loading': isPreparingToSubmit },
@@ -1882,11 +1894,7 @@ function OneBlinkFormBase({
                                       }
                                     >
                                       <CustomisableButtonInner
-                                        label={
-                                          isInfoPage
-                                            ? 'Done'
-                                            : buttons?.submit?.label || 'Submit'
-                                        }
+                                        label={submitButtonLabel}
                                         icon={buttons?.submit?.icon}
                                       />
                                     </button>
