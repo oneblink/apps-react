@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- files element add and file menu buttons not announcing the element label, required state, purpose or file name to screen readers
+
 ## [13.8.0] - 2026-12-02
 
 ### Added

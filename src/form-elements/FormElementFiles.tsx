@@ -1,4 +1,5 @@
 import * as React from 'react'
+import clsx from 'clsx'
 import { FormTypes } from '@oneblink/types'
 import FormElementLabelContainer from '../components/renderer/FormElementLabelContainer'
 import FormElementFile from './FormElementFile'
@@ -13,6 +14,7 @@ import { LookupNotificationContext } from '../hooks/useLookupNotification'
 import useElementAriaDescribedby from '../hooks/useElementAriaDescribedby'
 import MaterialIcon from '../components/MaterialIcon'
 import FormElementValidationMessage from '../components/renderer/FormElementValidationMessage'
+import { getElementLabelDOMId } from '../utils/elementDOMIds'
 
 export function stringifyAttachments(
   value: attachmentsService.Attachment[] | undefined,
@@ -43,6 +45,8 @@ function FormElementFiles({
   validationMessage: string | undefined
 } & IsDirtyProps) {
   const ariaDescribedby = useElementAriaDescribedby(id, element)
+  const addButtonDescriptionId = `${id}-add-description`
+  const isRequired = !!element.minEntries
   const { addAttachments, removeAttachment, changeAttachment } = useAttachments(
     element,
     onChange,
@@ -70,7 +74,7 @@ function FormElementFiles({
         className="ob-files"
         element={element}
         id={id}
-        required={!!element.minEntries}
+        required={isRequired}
       >
         <input
           ref={inputRef}
@@ -115,11 +119,20 @@ function FormElementFiles({
                     className="button ob-files__add-new-button"
                     id={id}
                     onClick={handleAdd}
-                    aria-describedby={ariaDescribedby}
+                    aria-labelledby={getElementLabelDOMId(id)}
+                    aria-describedby={clsx(
+                      addButtonDescriptionId,
+                      ariaDescribedby,
+                    )}
                     onBlur={setIsDirty}
                   >
                     <MaterialIcon className="icon-x-large">add</MaterialIcon>
                   </button>
+                  <span id={addButtonDescriptionId} hidden>
+                    {isRequired
+                      ? 'required, click to upload files'
+                      : 'click to upload files'}
+                  </span>
                 </div>
               )}
           </div>
