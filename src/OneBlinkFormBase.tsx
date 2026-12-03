@@ -1583,7 +1583,10 @@ function OneBlinkFormBase({
                                       </MaterialIcon>
                                     </span>
                                   ) : (
-                                    <span className="steps-header-active-page-icon">
+                                    <span
+                                      className="steps-header-active-page-icon"
+                                      aria-hidden
+                                    >
                                       {currentPageNumber}
                                     </span>
                                   )}
@@ -1616,7 +1619,7 @@ function OneBlinkFormBase({
                                         <Clickable
                                           key={page.id}
                                           id={`steps-navigation-step-${page.id}`}
-                                          aria-label={`${page.label}, page ${index + 1} of ${visiblePages.length}`}
+                                          aria-label={`${page.label}${hasErrors ? ' has errors' : ''}, page ${index + 1} of ${visiblePages.length}`}
                                           aria-current={
                                             currentPage.id === page.id
                                               ? 'step'
@@ -1641,6 +1644,7 @@ function OneBlinkFormBase({
                                         >
                                           <div
                                             className="step-marker step-marker-error ob-step-marker cypress-step-marker"
+                                            aria-hidden
                                             // @ts-expect-error ???
                                             name={`cypress-page-stepper-${index + 1}`}
                                             value={index + 1}
