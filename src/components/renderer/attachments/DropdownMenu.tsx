@@ -38,6 +38,25 @@ const DropdownMenu = ({
     }, [hideMore, isShowingMore]),
   )
 
+  // Anchors without an href are not focusable or keyboard activatable
+  const getMenuItemProps = (onSelect: () => void) => {
+    const handleSelect = () => {
+      hideMore()
+      onSelect()
+    }
+    return {
+      role: 'menuitem',
+      tabIndex: 0,
+      onClick: handleSelect,
+      onKeyDown: (event: React.KeyboardEvent<HTMLAnchorElement>) => {
+        if (event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault()
+          handleSelect()
+        }
+      },
+    }
+  }
+
   return (
     <div
       className={clsx('dropdown is-right ob-files__menu', {
@@ -62,11 +81,7 @@ const DropdownMenu = ({
           {onRetry && (
             <a
               className="dropdown-item cypress-file-retry-button"
-              onClick={() => {
-                hideMore()
-                onRetry()
-              }}
-              role="menuitem"
+              {...getMenuItemProps(onRetry)}
             >
               Retry
             </a>
@@ -74,11 +89,7 @@ const DropdownMenu = ({
           {onDownload && (
             <a
               className="dropdown-item cypress-file-download-button"
-              onClick={() => {
-                hideMore()
-                onDownload()
-              }}
-              role="menuitem"
+              {...getMenuItemProps(onDownload)}
             >
               Download
             </a>
@@ -97,6 +108,7 @@ const DropdownMenu = ({
               onClick={() => {
                 hideMore()
               }}
+              role="menuitem"
             >
               <span>Open</span>
               <MaterialIcon className="icon-small">open_in_new</MaterialIcon>
@@ -105,11 +117,7 @@ const DropdownMenu = ({
           {onRemove && !readOnly && (
             <a
               className="dropdown-item cypress-file-remove-button"
-              onClick={() => {
-                hideMore()
-                onRemove()
-              }}
-              role="menuitem"
+              {...getMenuItemProps(onRemove)}
             >
               Remove
             </a>
@@ -117,11 +125,7 @@ const DropdownMenu = ({
           {onAnnotate && !readOnly && (
             <a
               className="dropdown-item cypress-file-annotate-button"
-              onClick={() => {
-                hideMore()
-                onAnnotate()
-              }}
-              role="menuitem"
+              {...getMenuItemProps(onAnnotate)}
             >
               Annotate
             </a>
@@ -129,11 +133,7 @@ const DropdownMenu = ({
           {onCrop && !readOnly && (
             <a
               className="dropdown-item cypress-file-crop-button"
-              onClick={() => {
-                hideMore()
-                onCrop()
-              }}
-              role="menuitem"
+              {...getMenuItemProps(onCrop)}
             >
               Crop
             </a>
