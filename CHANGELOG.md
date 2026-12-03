@@ -17,6 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - files element add and file menu buttons not announcing the element label, required state, purpose or file name to screen readers
 - Added descriptive accessible names to the page "Previous" and "Next" buttons
 - page stepper numbers not being hidden from screen readers and page stepper names not announcing validation errors
+- date, time and date & time element picker buttons having a lighter border than the input
 
 ## [13.8.0] - 2026-12-02
 
