@@ -27,6 +27,7 @@ const DropdownMenu = ({
   onCrop,
 }: Props) => {
   const dropDownRef = React.useRef(null)
+  const triggerRef = React.useRef<HTMLButtonElement>(null)
   const [isShowingMore, showMore, hideMore] = useBooleanState(false)
 
   useClickOutsideElement(
@@ -38,10 +39,16 @@ const DropdownMenu = ({
     }, [hideMore, isShowingMore]),
   )
 
+  // Hiding the focused menu item would otherwise drop focus to the document
+  const hideMoreAndFocusTrigger = () => {
+    hideMore()
+    triggerRef.current?.focus()
+  }
+
   // Anchors without an href are not focusable or keyboard activatable
   const getMenuItemProps = (onSelect: () => void) => {
     const handleSelect = () => {
-      hideMore()
+      hideMoreAndFocusTrigger()
       onSelect()
     }
     return {
@@ -66,6 +73,7 @@ const DropdownMenu = ({
     >
       <div className="dropdown-trigger">
         <button
+          ref={triggerRef}
           type="button"
           className="button ob-files__menu-button cypress-file-menu-button"
           aria-label={`More options for ${fileName}`}
@@ -105,9 +113,7 @@ const DropdownMenu = ({
                 alignItems: 'center',
                 gap: 2,
               }}
-              onClick={() => {
-                hideMore()
-              }}
+              onClick={hideMoreAndFocusTrigger}
               role="menuitem"
             >
               <span>Open</span>
