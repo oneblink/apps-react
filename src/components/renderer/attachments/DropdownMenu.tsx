@@ -28,6 +28,7 @@ const DropdownMenu = ({
 }: Props) => {
   const dropDownRef = React.useRef(null)
   const triggerRef = React.useRef<HTMLButtonElement>(null)
+  const menuId = React.useId()
   const [isShowingMore, showMore, hideMore] = useBooleanState(false)
 
   useClickOutsideElement(
@@ -80,6 +81,23 @@ const DropdownMenu = ({
         'is-active': isShowingMore,
       })}
       ref={dropDownRef}
+      onBlur={(event) => {
+        // relatedTarget is null when clicking elements Safari does not focus
+        // (e.g. the "Open" link); clicks outside are handled by useClickOutsideElement
+        if (
+          isShowingMore &&
+          event.relatedTarget &&
+          !event.currentTarget.contains(event.relatedTarget)
+        ) {
+          hideMore()
+        }
+      }}
+      onKeyDown={(event) => {
+        if (isShowingMore && event.key === 'Escape') {
+          event.preventDefault()
+          hideMoreAndFocusTrigger()
+        }
+      }}
     >
       <div className="dropdown-trigger">
         <button
@@ -88,13 +106,14 @@ const DropdownMenu = ({
           className="button ob-files__menu-button cypress-file-menu-button"
           aria-label={`More options for ${fileName}`}
           aria-haspopup="true"
-          aria-controls="dropdown-menu"
+          aria-expanded={isShowingMore}
+          aria-controls={menuId}
           onClick={isShowingMore ? hideMore : showMore}
         >
           <MaterialIcon className="ob-files__menu-icon">more_vert</MaterialIcon>
         </button>
       </div>
-      <div className="dropdown-menu" role="menu">
+      <div className="dropdown-menu" id={menuId} role="menu">
         <div className="dropdown-content">
           {onRetry && (
             <a
