@@ -51,12 +51,35 @@ function FormElementLabelContainer({
   )
 }
 
-export function HintTooltip({
+/**
+ * The tooltip is only rendered while open, so the hint is also rendered
+ * visually hidden to allow elements to reference it using aria-describedby
+ */
+export function HintScreenReaderText({
   hint,
   inputId,
 }: {
   hint: string
   inputId: string
+}) {
+  const html = useReplaceableText(hint)
+
+  return <QuillHTML html={html} className="is-sr-only" id={`${inputId}-hint`} />
+}
+
+export function HintTooltip({
+  hint,
+  inputId,
+  renderScreenReaderText = true,
+}: {
+  hint: string
+  inputId: string
+  /**
+   * Set to `false` when the tooltip is rendered inside a heading (or any other
+   * element that provides an accessible name) so the hint does not become part
+   * of that name. Render `HintScreenReaderText` outside of it instead.
+   */
+  renderScreenReaderText?: boolean
 }) {
   const html = useReplaceableText(hint)
 
@@ -78,9 +101,9 @@ export function HintTooltip({
           info
         </i>
       </Tooltip>
-      {/* The tooltip is only rendered while open, so the hint is also rendered
-      visually hidden to allow inputs to reference it using aria-describedby */}
-      <QuillHTML html={html} className="is-sr-only" id={`${inputId}-hint`} />
+      {renderScreenReaderText && (
+        <QuillHTML html={html} className="is-sr-only" id={`${inputId}-hint`} />
+      )}
     </>
   )
 }
