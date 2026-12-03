@@ -11,6 +11,14 @@
   outline: $input-focus-border-color auto 3px;
 }
 
+// Buttons attached to an input (e.g. date/time pickers) should share the
+// input's border colour so the group has consistent contrast
+.button.is-input-addon,
+.button.is-input-addon:hover,
+.button.is-input-addon:active {
+  border-color: $input-border-color;
+}
+
 .ob-button {
   min-width: 140px;
 }
