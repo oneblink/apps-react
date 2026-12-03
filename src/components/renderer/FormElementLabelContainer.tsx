@@ -64,7 +64,31 @@ export function HintScreenReaderText({
 }) {
   const html = useReplaceableText(hint)
 
-  return <QuillHTML html={html} className="is-sr-only" id={`${inputId}-hint`} />
+  return <ScreenReaderHint html={html} id={`${inputId}-hint`} />
+}
+
+/**
+ * Hints can contain links. Because this content is visually hidden, any
+ * focusable descendants (e.g. links) are removed from the tab order so
+ * keyboard users cannot land on an invisible control. The text remains
+ * available to assistive technology via `aria-describedby`.
+ */
+function ScreenReaderHint({ html, id }: { html: string; id: string }) {
+  const ref = React.useRef<HTMLDivElement>(null)
+
+  React.useLayoutEffect(() => {
+    ref.current
+      ?.querySelectorAll('a, button, input, select, textarea, [tabindex]')
+      .forEach((element) => {
+        element.setAttribute('tabindex', '-1')
+      })
+  }, [html])
+
+  return (
+    <div ref={ref} className="is-sr-only" id={id}>
+      <QuillHTML html={html} />
+    </div>
+  )
 }
 
 export function HintTooltip({
@@ -102,7 +126,7 @@ export function HintTooltip({
         </i>
       </Tooltip>
       {renderScreenReaderText && (
-        <QuillHTML html={html} className="is-sr-only" id={`${inputId}-hint`} />
+        <ScreenReaderHint html={html} id={`${inputId}-hint`} />
       )}
     </>
   )
