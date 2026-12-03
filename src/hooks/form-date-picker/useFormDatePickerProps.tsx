@@ -191,13 +191,17 @@ export default function useFormDatePickerProps({
         textField: {
           id,
           placeholder: placeholder,
-          // While the input is empty, the field's own text already contains
-          // the format (e.g. DD/MM/YYYY), so the description is only added
-          // once there is a value to avoid announcing the format twice
+          // While the input is empty and no custom placeholder is set, the
+          // field falls back to the format (e.g. DD/MM/YYYY) as its own text,
+          // so the description is skipped to avoid announcing the format
+          // twice. A custom placeholder replaces that text, so the
+          // description is needed to announce the format.
           'aria-describedby':
             [
               ariaDescribedby,
-              hasValidValue ? getFormatDescriptionId(id) : undefined,
+              hasValidValue || placeholder !== undefined
+                ? getFormatDescriptionId(id)
+                : undefined,
             ]
               .filter(Boolean)
               .join(' ') || undefined,

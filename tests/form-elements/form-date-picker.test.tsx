@@ -111,6 +111,14 @@ describe('FormElementDate accessibility', () => {
     expect(input.getAttribute('aria-describedby')).toBeNull()
   })
 
+  test('format is described while the input is empty when a custom placeholder replaces the format', async () => {
+    const container = await render({ placeholderValue: 'Enter start date' })
+    const input = getInput(container)
+
+    expect(input.getAttribute('placeholder')).toBe('Enter start date')
+    expect(describedByText(input)).toContain('Format D D/M M/Y Y Y Y')
+  })
+
   test('picker button is named after the element', async () => {
     const container = await render()
     const button = container.querySelector('.cypress-date-picker-button')
