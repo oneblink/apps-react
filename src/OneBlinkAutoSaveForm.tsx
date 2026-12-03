@@ -23,6 +23,21 @@ type OneBlinkAutoSaveFormProps = Extract<
    * later, pass `false`.
    */
   removeAutoSaveDataBeforeSaveDraft?: boolean
+  /** The title of the dialog displayed when auto save data is found. */
+  autoSavePromptTitle?: string
+  /**
+   * The message of the dialog displayed when auto save data is found. Use this
+   * to describe what "start again" returns to (e.g. a draft or pre-filled data)
+   * for your use case.
+   */
+  autoSavePromptMessage?: string
+  /**
+   * The label of the button that discards the auto save data and returns to the
+   * `initialSubmission` (or a new submission if there is none).
+   */
+  autoSavePromptStartAgainLabel?: string
+  /** The label of the button that restores the auto save data. */
+  autoSavePromptContinueLabel?: string
 }
 
 function OneBlinkAutoSaveForm({
@@ -32,6 +47,10 @@ function OneBlinkAutoSaveForm({
   autoSaveKey,
   removeAutoSaveDataBeforeSubmit,
   removeAutoSaveDataBeforeSaveDraft,
+  autoSavePromptTitle = 'Continue?',
+  autoSavePromptMessage = 'We found an in progress submission, would you like to pick up where you left off or start again?',
+  autoSavePromptStartAgainLabel = 'Start Again',
+  autoSavePromptContinueLabel = 'Continue',
   disabled,
   onCancel,
   onSubmit,
@@ -83,7 +102,7 @@ function OneBlinkAutoSaveForm({
     return (
       <Modal
         isOpen
-        title="Continue?"
+        title={autoSavePromptTitle}
         cardClassName="cypress-continue-auto-save"
         actions={
           <>
@@ -94,7 +113,7 @@ function OneBlinkAutoSaveForm({
                 startNewSubmission()
               }}
             >
-              Start Again
+              {autoSavePromptStartAgainLabel}
             </button>
             <button
               type="button"
@@ -102,13 +121,12 @@ function OneBlinkAutoSaveForm({
               onClick={continueAutoSaveSubmission}
               autoFocus
             >
-              Continue
+              {autoSavePromptContinueLabel}
             </button>
           </>
         }
       >
-        We found an in progress submission, would you like to pick up where you
-        left off or start again?
+        {autoSavePromptMessage}
       </Modal>
     )
   }

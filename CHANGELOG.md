@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `autoSavePromptTitle`, `autoSavePromptMessage`, `autoSavePromptStartAgainLabel` and `autoSavePromptContinueLabel` props on `<OneBlinkAutoSaveForm />` to customise the wording of the dialog displayed when auto save data is found
+
 ### Changed
 
 - Renamed the page "Back" button to "Previous"
