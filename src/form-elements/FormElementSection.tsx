@@ -184,7 +184,11 @@ function FormElementSection<T extends FormTypes._NestedElementsElement>({
           {element.label}
           {element.hint &&
             (element.hintPosition === 'TOOLTIP' || !element.hintPosition) && (
-              <HintTooltip hint={element.hint} inputId={id} />
+              <HintTooltip
+                hint={element.hint}
+                inputId={id}
+                hideFromAccessibleName
+              />
             )}
         </h3>
         <div className="ob-section__header-icon-container">

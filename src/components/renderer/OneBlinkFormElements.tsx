@@ -177,10 +177,9 @@ function OneBlinkFormElements<T extends FormTypes._NestedElementsElement>({
             return null
           }
 
-          const ariaDescribedBy =
-            element.hintPosition === 'BELOW_LABEL' && !!element.hint
-              ? `${idPrefix}${element.id}-hint`
-              : undefined
+          const ariaDescribedBy = element.hint
+            ? `${idPrefix}${element.id}-hint`
+            : undefined
 
           const sectionHeaderId = `ob-section-header-${element.id}`
 

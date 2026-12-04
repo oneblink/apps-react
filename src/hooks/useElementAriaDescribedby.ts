@@ -4,11 +4,8 @@ const useElementAriaDescribedby = (
   id: string,
   element: FormTypes.FormElement,
 ) => {
-  return 'hintPosition' in element &&
-    element.hintPosition === 'BELOW_LABEL' &&
-    !!element.hint
-    ? `${id}-hint`
-    : undefined
+  // Hints are rendered for every position (below the label or as a tooltip)
+  return 'hint' in element && !!element.hint ? `${id}-hint` : undefined
 }
 
 export default useElementAriaDescribedby

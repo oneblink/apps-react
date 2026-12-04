@@ -46,6 +46,8 @@ function FormElementTime({
     maxDate: undefined,
     minDate: undefined,
     ariaDescribedby,
+    label: element.label,
+    format: timeFormat,
     placeholder: element.placeholderValue,
     className: 'cypress-time-control',
     disabled: readOnly,
@@ -94,6 +96,7 @@ function FormElementTime({
           {!readOnly && (
             <PickerInputButton
               tooltip="Select time"
+              label={element.label}
               onClick={openTimePicker}
               icon="schedule"
             />
