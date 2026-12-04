@@ -52,86 +52,58 @@ function FormElementLabelContainer({
 }
 
 /**
- * The tooltip is only rendered while open, so the hint is also rendered
- * visually hidden to allow elements to reference it using aria-describedby
+ * The hint as plain text, for use as the accessible name of the tooltip icon.
+ * Links and formatting are dropped, only the text is announced.
  */
-export function HintScreenReaderText({
-  hint,
-  inputId,
-}: {
-  hint: string
-  inputId: string
-}) {
-  const html = useReplaceableText(hint)
-
-  return <ScreenReaderHint html={html} id={`${inputId}-hint`} />
+function getPlainText(html: string) {
+  const doc = new DOMParser().parseFromString(html, 'text/html')
+  return (doc.body.textContent ?? '').replace(/\s+/g, ' ').trim()
 }
 
 /**
- * Hints can contain links. Because this content is visually hidden, any
- * focusable descendants (e.g. links) are removed from the tab order so
- * keyboard users cannot land on an invisible control. The text remains
- * available to assistive technology via `aria-describedby`.
+ * The info icon is the element that elements reference using
+ * `aria-describedby`, so its accessible name is the hint text. The tooltip is
+ * only rendered while open, so the icon is what makes the hint available to
+ * assistive technology at all times.
  */
-function ScreenReaderHint({ html, id }: { html: string; id: string }) {
-  const ref = React.useRef<HTMLDivElement>(null)
-
-  React.useLayoutEffect(() => {
-    ref.current
-      ?.querySelectorAll('a, button, input, select, textarea, [tabindex]')
-      .forEach((element) => {
-        element.setAttribute('tabindex', '-1')
-      })
-  }, [html])
-
-  return (
-    <div ref={ref} className="is-sr-only" id={id}>
-      <QuillHTML html={html} />
-    </div>
-  )
-}
-
 export function HintTooltip({
   hint,
   inputId,
-  renderScreenReaderText = true,
+  hideFromAccessibleName = false,
 }: {
   hint: string
   inputId: string
   /**
-   * Set to `false` when the tooltip is rendered inside a heading (or any other
-   * element that provides an accessible name) so the hint does not become part
-   * of that name. Render `HintScreenReaderText` outside of it instead.
+   * Set to `true` when the tooltip is rendered inside a heading so the hint
+   * does not become part of that heading's accessible name. The icon remains
+   * referenceable by `aria-describedby` while hidden.
    */
-  renderScreenReaderText?: boolean
+  hideFromAccessibleName?: boolean
 }) {
   const html = useReplaceableText(hint)
+  const plainText = React.useMemo(() => getPlainText(html), [html])
 
   return (
-    <>
-      <Tooltip
-        title={<QuillHTML html={html} className="ob-hint-tooltip" />}
-        arrow
-        enterTouchDelay={0}
-        leaveTouchDelay={10000}
-        id={`${inputId}-hint-tooltip`}
+    <Tooltip
+      title={<QuillHTML html={html} className="ob-hint-tooltip" />}
+      arrow
+      enterTouchDelay={0}
+      leaveTouchDelay={10000}
+      id={`${inputId}-hint-tooltip`}
+    >
+      {/* Tooltip does not work with the MaterialIcon component - it must remain an i tag*/}
+      <i
+        id={`${inputId}-hint`}
+        className="material-icons has-text-grey ob-label__hint"
+        role="tooltip"
+        aria-label={plainText || 'More information'}
+        aria-hidden={hideFromAccessibleName || undefined}
       >
-        {/* Tooltip does not work with the MaterialIcon component - it must remain an i tag*/}
-        <i
-          className="material-icons has-text-grey ob-label__hint"
-          role="tooltip"
-          aria-label="More information"
-        >
-          info
-        </i>
-      </Tooltip>
-      {renderScreenReaderText && (
-        <ScreenReaderHint html={html} id={`${inputId}-hint`} />
-      )}
-    </>
+        info
+      </i>
+    </Tooltip>
   )
 }
-
 export function HintBelowLabel({
   hint,
   inputId,

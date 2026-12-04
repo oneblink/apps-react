@@ -16,7 +16,6 @@ import {
 } from '../types/form'
 import {
   HintBelowLabel,
-  HintScreenReaderText,
   HintTooltip,
 } from '../components/renderer/FormElementLabelContainer'
 import useValidationClass from '../hooks/useValidationClass'
@@ -188,16 +187,10 @@ function FormElementSection<T extends FormTypes._NestedElementsElement>({
               <HintTooltip
                 hint={element.hint}
                 inputId={id}
-                renderScreenReaderText={false}
+                hideFromAccessibleName
               />
             )}
         </h3>
-        {/* Rendered outside the heading so the hint does not become part of
-        the heading (and region) accessible name */}
-        {element.hint &&
-          (element.hintPosition === 'TOOLTIP' || !element.hintPosition) && (
-            <HintScreenReaderText hint={element.hint} inputId={id} />
-          )}
         <div className="ob-section__header-icon-container">
           {!valid && displayValidationMessage && (
             <Tooltip title="Section has errors">
