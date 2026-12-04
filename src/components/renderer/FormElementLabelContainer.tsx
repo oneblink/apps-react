@@ -4,6 +4,7 @@ import clsx from 'clsx'
 import { FormTypes } from '@oneblink/types'
 import useReplaceableText from '../../hooks/useReplaceableText'
 import QuillHTML from '../QuillHTML'
+import sanitizeHtml, { tagDisplay } from '../../services/sanitize-html'
 import { getElementLabelDOMId } from '../../utils/elementDOMIds'
 
 function FormElementLabelContainer({
@@ -51,12 +52,27 @@ function FormElementLabelContainer({
   )
 }
 
+const BLOCK_SELECTOR = Object.entries(tagDisplay)
+  .filter(([, display]) => display === 'block')
+  .map(([tag]) => tag)
+  .join(', ')
+
 /**
  * The hint as plain text, for use as the accessible name of the tooltip icon.
- * Links and formatting are dropped, only the text is announced.
+ * The HTML is sanitised first so the name matches what the tooltip renders.
+ * Links and formatting are dropped, only the text is announced. Line breaks
+ * and block elements (paragraphs, list items, etc.) are converted to spaces,
+ * otherwise `textContent` would join adjacent text with no separator.
  */
-function getPlainText(html: string) {
-  const doc = new DOMParser().parseFromString(html, 'text/html')
+export function getPlainText(html: string) {
+  const doc = new DOMParser().parseFromString(sanitizeHtml(html), 'text/html')
+  // `doc` is parsed locally and not shared, so it is safe to modify
+  for (const br of Array.from(doc.body.querySelectorAll('br'))) {
+    br.replaceWith(doc.createTextNode(' '))
+  }
+  for (const block of Array.from(doc.body.querySelectorAll(BLOCK_SELECTOR))) {
+    block.append(doc.createTextNode(' '))
+  }
   return (doc.body.textContent ?? '').replace(/\s+/g, ' ').trim()
 }
 
