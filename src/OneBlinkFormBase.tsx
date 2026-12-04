@@ -752,6 +752,23 @@ function OneBlinkFormBase({
     audience,
   })
 
+  // The accessible names start with the visible text ("Previous" / "Next")
+  // to meet WCAG 2.5.3 Label in Name.
+  const previousPageAriaLabel = React.useMemo(() => {
+    const previousPage = visiblePages[currentPageIndex - 1]
+    if (!previousPage) {
+      return 'Previous page unavailable, this is the first page'
+    }
+    return `Previous page: ${previousPage.label}, page ${currentPageIndex} of ${visiblePages.length}`
+  }, [currentPageIndex, visiblePages])
+  const nextPageAriaLabel = React.useMemo(() => {
+    const nextPage = visiblePages[currentPageIndex + 1]
+    if (!nextPage) {
+      return 'Next page unavailable, this is the last page'
+    }
+    return `Next page: ${nextPage.label}, page ${currentPageIndex + 2} of ${visiblePages.length}`
+  }, [currentPageIndex, visiblePages])
+
   // #endregion
   //
   //
@@ -759,6 +776,12 @@ function OneBlinkFormBase({
   //
   //
   // #region Submissions
+
+  const submitButtonLabel = isInfoPage
+    ? 'Done'
+    : buttons?.submit?.label || 'Submit'
+  const submissionDisabledMessage =
+    'Submission disabled: Your inputs have not met the criteria for submission'
 
   const getCurrentSubmissionData = React.useCallback(
     (stripBinaryData: boolean) => {
@@ -1560,7 +1583,10 @@ function OneBlinkFormBase({
                                       </MaterialIcon>
                                     </span>
                                   ) : (
-                                    <span className="steps-header-active-page-icon">
+                                    <span
+                                      className="steps-header-active-page-icon"
+                                      aria-hidden
+                                    >
                                       {currentPageNumber}
                                     </span>
                                   )}
@@ -1593,7 +1619,7 @@ function OneBlinkFormBase({
                                         <Clickable
                                           key={page.id}
                                           id={`steps-navigation-step-${page.id}`}
-                                          aria-label={`${page.label}, page ${index + 1} of ${visiblePages.length}`}
+                                          aria-label={`${page.label}${hasErrors ? ' has errors' : ''}, page ${index + 1} of ${visiblePages.length}`}
                                           aria-current={
                                             currentPage.id === page.id
                                               ? 'step'
@@ -1618,6 +1644,7 @@ function OneBlinkFormBase({
                                         >
                                           <div
                                             className="step-marker step-marker-error ob-step-marker cypress-step-marker"
+                                            aria-hidden
                                             // @ts-expect-error ???
                                             name={`cypress-page-stepper-${index + 1}`}
                                             value={index + 1}
@@ -1756,6 +1783,7 @@ function OneBlinkFormBase({
                                     type="button"
                                     onClick={goToPreviousPage}
                                     disabled={isFirstVisiblePage}
+                                    aria-label={previousPageAriaLabel}
                                     className="button is-light cypress-pages-previous"
                                   >
                                     <span className="icon">
@@ -1763,7 +1791,7 @@ function OneBlinkFormBase({
                                         keyboard_arrow_left
                                       </MaterialIcon>
                                     </span>
-                                    <span>Back</span>
+                                    <span>Previous</span>
                                   </button>
                                 </div>
                                 <div className="step-progress-mobile cypress-steps-mobile">
@@ -1792,6 +1820,7 @@ function OneBlinkFormBase({
                                     type="button"
                                     onClick={goToNextPage}
                                     disabled={isLastVisiblePage}
+                                    aria-label={nextPageAriaLabel}
                                     className="button is-light cypress-pages-next"
                                   >
                                     <span>Next</span>
@@ -1838,15 +1867,21 @@ function OneBlinkFormBase({
                               )}
                               {isLastVisiblePage && (
                                 <Tooltip
+                                  describeChild
                                   title={
                                     submissionConditionallyEnabled
                                       ? ''
-                                      : 'Submission disabled: Your inputs have not met the criteria for submission'
+                                      : submissionDisabledMessage
                                   }
                                 >
                                   <span>
                                     <button
                                       type="submit"
+                                      aria-label={
+                                        submissionConditionallyEnabled
+                                          ? undefined
+                                          : `${submitButtonLabel}. ${submissionDisabledMessage}`
+                                      }
                                       className={clsx(
                                         'button ob-button is-success ob-button-submit cypress-submit-form-button cypress-submit-form',
                                         { 'is-loading': isPreparingToSubmit },
@@ -1863,11 +1898,7 @@ function OneBlinkFormBase({
                                       }
                                     >
                                       <CustomisableButtonInner
-                                        label={
-                                          isInfoPage
-                                            ? 'Done'
-                                            : buttons?.submit?.label || 'Submit'
-                                        }
+                                        label={submitButtonLabel}
                                         icon={buttons?.submit?.icon}
                                       />
                                     </button>
