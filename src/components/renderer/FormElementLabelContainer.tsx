@@ -71,7 +71,10 @@ export function getPlainText(html: string) {
     br.replaceWith(doc.createTextNode(' '))
   }
   for (const block of Array.from(doc.body.querySelectorAll(BLOCK_SELECTOR))) {
-    block.append(doc.createTextNode(' '))
+    // Pad both sides so text before a nested block (e.g. `<li>One<ul>...`)
+    // is also separated from it. Extra spaces are collapsed below.
+    block.before(doc.createTextNode(' '))
+    block.after(doc.createTextNode(' '))
   }
   return (doc.body.textContent ?? '').replace(/\s+/g, ' ').trim()
 }

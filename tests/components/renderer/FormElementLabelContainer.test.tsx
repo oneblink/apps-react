@@ -10,6 +10,16 @@ describe('getPlainText', () => {
     expect(getPlainText('<ul><li>One</li><li>Two</li></ul>')).toBe('One Two')
   })
 
+  test('separates text from a nested list', () => {
+    expect(
+      getPlainText('<ul><li>One<ul><li>Two</li></ul></li><li>Three</li></ul>'),
+    ).toBe('One Two Three')
+  })
+
+  test('separates text from a following block', () => {
+    expect(getPlainText('<div>One<p>Two</p></div>')).toBe('One Two')
+  })
+
   test('converts line breaks to spaces', () => {
     expect(getPlainText('One<br>Two<br/>Three')).toBe('One Two Three')
   })
