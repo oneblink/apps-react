@@ -99,11 +99,13 @@ describe('FormElementDate accessibility', () => {
     )
   })
 
-  test('input name does not repeat the format while the input is empty without a custom placeholder', async () => {
+  test('input name includes the spaced out format while the input is empty without a custom placeholder', async () => {
     const container = await render()
     const input = getInput(container)
 
-    expect(input.hasAttribute('aria-label')).toBe(false)
+    expect(input.getAttribute('aria-label')).toBe(
+      'Date of signature, format D D/M M/Y Y Y Y',
+    )
     expect(container.querySelector('label[for="date-1"]')?.textContent).toBe(
       'Date of signature',
     )
