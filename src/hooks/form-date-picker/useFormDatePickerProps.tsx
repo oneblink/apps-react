@@ -22,30 +22,6 @@ export function getFormatDescription(dateFnsFormat: string) {
   })
 }
 
-function getFormatDescriptionId(id: string) {
-  return `${id}-format`
-}
-
-/**
- * Visually hidden text describing the expected format of the picker input. It
- * is referenced by the input using `aria-describedby`.
- */
-export const PickerFormatDescription = React.memo(
-  function PickerFormatDescription({
-    id,
-    format,
-  }: {
-    id: string
-    format: string
-  }) {
-    return (
-      <span id={getFormatDescriptionId(id)} className="is-sr-only">
-        Format {getFormatDescription(format)}
-      </span>
-    )
-  },
-)
-
 export const PickerInputButton = React.memo(function PickerInputButton({
   icon,
   tooltip,
@@ -113,6 +89,8 @@ export default function useFormDatePickerProps({
   maxDate,
   minDate,
   ariaDescribedby,
+  label,
+  format,
   placeholder,
   disabled,
   className,
@@ -125,6 +103,10 @@ export default function useFormDatePickerProps({
   maxDate: string | undefined
   minDate: string | undefined
   ariaDescribedby: string | undefined
+  /** The label of the element, included in the accessible name of the input */
+  label?: string
+  /** The date-fns format of the input, e.g. dd/MM/yyyy */
+  format?: string
   placeholder: string | undefined
   disabled: boolean | undefined
   className: string
@@ -138,8 +120,6 @@ export default function useFormDatePickerProps({
   const valueMemo = React.useMemo(() => {
     return value ? new Date(value) : null
   }, [value])
-
-  const hasValidValue = !!valueMemo && !isNaN(valueMemo.valueOf())
 
   const maxDateMemo = React.useMemo(
     () => (maxDate ? new Date(maxDate) : undefined),
@@ -191,20 +171,14 @@ export default function useFormDatePickerProps({
         textField: {
           id,
           placeholder: placeholder,
-          // While the input is empty and no custom placeholder is set, the
-          // field falls back to the format (e.g. DD/MM/YYYY) as its own text,
-          // so the description is skipped to avoid announcing the format
-          // twice. A custom placeholder replaces that text, so the
-          // description is needed to announce the format.
-          'aria-describedby':
-            [
-              ariaDescribedby,
-              hasValidValue || placeholder !== undefined
-                ? getFormatDescriptionId(id)
-                : undefined,
-            ]
-              .filter(Boolean)
-              .join(' ') || undefined,
+          'aria-describedby': ariaDescribedby,
+          // The format is part of the accessible name so that it is announced
+          // whenever the input is focused
+          'aria-label': format
+            ? [label, `format ${getFormatDescription(format)}`]
+                .filter(Boolean)
+                .join(', ')
+            : undefined,
           'aria-required': required,
           onBlur,
           className: clsx('input ob-input', className),

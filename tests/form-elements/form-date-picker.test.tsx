@@ -75,13 +75,6 @@ function getInput(container: HTMLElement) {
   return input
 }
 
-function describedByText(input: HTMLElement) {
-  return (input.getAttribute('aria-describedby') ?? '')
-    .split(' ')
-    .filter(Boolean)
-    .map((id) => document.getElementById(id)?.textContent)
-}
-
 describe('getFormatDescription', () => {
   test('spells out date tokens so that MM is not read as millimetre', () => {
     expect(getFormatDescription('dd/MM/yyyy')).toBe('D D/M M/Y Y Y Y')
@@ -94,29 +87,35 @@ describe('getFormatDescription', () => {
 })
 
 describe('FormElementDate accessibility', () => {
-  test('input is labelled and the format is described once a value is entered', async () => {
+  test('input name includes the label and format once a value is entered', async () => {
     const container = await render({}, '2026-02-01T00:00:00.000Z')
     const input = getInput(container)
 
     expect(container.querySelector('label[for="date-1"]')?.textContent).toBe(
       'Date of signature',
     )
-    expect(describedByText(input)).toContain('Format D D/M M/Y Y Y Y')
+    expect(input.getAttribute('aria-label')).toBe(
+      'Date of signature, format D D/M M/Y Y Y Y',
+    )
   })
 
-  test('format is not described while the input is empty, to avoid announcing it twice', async () => {
+  test('input name includes the format while the input is empty', async () => {
     const container = await render()
     const input = getInput(container)
 
-    expect(input.getAttribute('aria-describedby')).toBeNull()
+    expect(input.getAttribute('aria-label')).toBe(
+      'Date of signature, format D D/M M/Y Y Y Y',
+    )
   })
 
-  test('format is described while the input is empty when a custom placeholder replaces the format', async () => {
+  test('input name includes the format while the input is empty with a custom placeholder', async () => {
     const container = await render({ placeholderValue: 'Enter start date' })
     const input = getInput(container)
 
     expect(input.getAttribute('placeholder')).toBe('Enter start date')
-    expect(describedByText(input)).toContain('Format D D/M M/Y Y Y Y')
+    expect(input.getAttribute('aria-label')).toBe(
+      'Date of signature, format D D/M M/Y Y Y Y',
+    )
   })
 
   test('tooltip hint is described by the info icon as plain text, without a hidden copy', async () => {

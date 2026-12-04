@@ -13,7 +13,6 @@ import useFormElementDateFromTo from '../hooks/useFormElementDateFromTo'
 import { LookupNotificationContext } from '../hooks/useLookupNotification'
 import useElementAriaDescribedby from '../hooks/useElementAriaDescribedby'
 import useFormDatePickerProps, {
-  PickerFormatDescription,
   PickerInputButton,
 } from '../hooks/form-date-picker/useFormDatePickerProps'
 import FormElementValidationMessage from '../components/renderer/FormElementValidationMessage'
@@ -69,6 +68,8 @@ function FormElementDateTime({
     maxDate,
     minDate,
     ariaDescribedby,
+    label: element.label,
+    format: shortDateTimeFormat,
     placeholder: element.placeholderValue,
     className: 'cypress-date-time-control',
     disabled: readOnly,
@@ -100,7 +101,6 @@ function FormElementDateTime({
         element={element}
         required={element.required}
       >
-        <PickerFormatDescription id={id} format={shortDateTimeFormat} />
         <div className="field has-addons">
           <DateTimePicker
             label={element.label}
