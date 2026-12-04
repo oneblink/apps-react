@@ -173,12 +173,15 @@ export default function useFormDatePickerProps({
           placeholder: placeholder,
           'aria-describedby': ariaDescribedby,
           // The format is part of the accessible name so that it is announced
-          // whenever the input is focused
-          'aria-label': format
-            ? [label, `format ${getFormatDescription(format)}`]
-                .filter(Boolean)
-                .join(', ')
-            : undefined,
+          // when the input is focused. An empty input with no custom
+          // placeholder already exposes the format mask as its value, so it
+          // is skipped to avoid it being announced twice.
+          'aria-label':
+            format && (value || placeholder)
+              ? [label, `format ${getFormatDescription(format)}`]
+                  .filter(Boolean)
+                  .join(', ')
+              : undefined,
           'aria-required': required,
           onBlur,
           className: clsx('input ob-input', className),
