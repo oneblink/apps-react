@@ -6,7 +6,9 @@ import LookupButton from '../components/renderer/LookupButton'
 import { FormTypes, MiscTypes } from '@oneblink/types'
 import FormElementLabelContainer from '../components/renderer/FormElementLabelContainer'
 import { FormElementValueChangeHandler, IsDirtyProps } from '../types/form'
-import { formService } from '../apps'
+import { formService, OneBlinkAppsError } from '../apps'
+import useIsOffline from '../hooks/useIsOffline'
+import { OFFLINE_ERROR_MESSAGE } from '../apps/offline-service'
 import { LookupNotificationContext } from '../hooks/useLookupNotification'
 import useElementAriaDescribedby from '../hooks/useElementAriaDescribedby'
 import FormElementValidationMessage from '../components/renderer/FormElementValidationMessage'
@@ -40,7 +42,19 @@ function FormElementBSB({
   autocompleteAttributes,
 }: Props) {
   const ariaDescribedby = useElementAriaDescribedby(id, element)
+  const isOffline = useIsOffline()
   const [text, setText] = React.useState(typeof value === 'string' ? value : '')
+  // A BSB already stored on the submission, or returned by a successful lookup.
+  // Kept in a ref so a connectivity change can see it without starting another lookup.
+  const validatedBsbRef = React.useRef(
+    typeof value === 'string' ? value : undefined,
+  )
+  // Mirrors `bsbRecord` for the lookup effect. The effect must not list the
+  // record as a dependency: clearing it to start a lookup would abort that lookup.
+  const bsbRecordRef = React.useRef<MiscTypes.BSBRecord | null>(null)
+  // Latest submission value, read by the lookup effect without re-running it
+  // when that effect itself writes a new value.
+  const valueRef = React.useRef(value)
   const [hasFocus, setHasFocus, removeFocus] = useBooleanState(false)
   const isValidFormat = /\d{3}-\d{3}/.test(text)
 
@@ -55,6 +69,13 @@ function FormElementBSB({
   })
 
   React.useEffect(() => {
+    bsbRecordRef.current = bsbRecord
+    if (bsbRecord?.bsb) {
+      validatedBsbRef.current = bsbRecord.bsb
+    }
+  }, [bsbRecord])
+
+  React.useEffect(() => {
     if (bsbRecord) {
       onChange(element, {
         value: bsbRecord.bsb,
@@ -63,16 +84,45 @@ function FormElementBSB({
   }, [bsbRecord, element, onChange, value])
 
   React.useEffect(() => {
-    if (text === '') {
+    valueRef.current = value
+  }, [value])
+
+  React.useEffect(() => {
+    // Editing away from a validated BSB forgets that lookup. Typing the same
+    // number back is a new check, so offline it shows the offline message
+    // instead of keeping the previous result.
+    if (
+      validatedBsbRef.current !== undefined &&
+      validatedBsbRef.current !== text
+    ) {
+      validatedBsbRef.current = undefined
+    }
+
+    if (text === '' || !isValidFormat) {
+      setState((current) =>
+        !current.isLoading && !current.errorMessage && !current.bsbRecord
+          ? current
+          : {
+              isLoading: false,
+              errorMessage: null,
+              bsbRecord: null,
+            },
+      )
+      if (valueRef.current !== undefined) {
+        onChange(element, { value: undefined })
+      }
       return
     }
 
-    if (!isValidFormat) {
-      setState({
-        isLoading: false,
-        errorMessage: null,
-        bsbRecord: null,
-      })
+    // This text was already accepted and has not been edited since.
+    // Offline, leave a stored BSB alone. Online, leave it alone when its
+    // bank record is still showing — a reconnect would otherwise clear that
+    // record and, if the retry failed, replace the known-good value with
+    // { isInvalid: true }.
+    if (
+      validatedBsbRef.current === text &&
+      (isOffline || bsbRecordRef.current)
+    ) {
       return
     }
 
@@ -103,12 +153,16 @@ function FormElementBSB({
       } catch (error) {
         console.warn('Error validating BSB number', error)
         if (!abortController.signal.aborted) {
+          const isOfflineError =
+            error instanceof OneBlinkAppsError && error.isOffline
           onChange(element, {
             value: { isInvalid: true, isValidating: false },
           })
           setState({
             isLoading: false,
-            errorMessage: `The BSB number "${text}" does not exist`,
+            errorMessage: isOfflineError
+              ? OFFLINE_ERROR_MESSAGE
+              : `The BSB number "${text}" does not exist`,
             bsbRecord: null,
           })
         }
@@ -120,7 +174,7 @@ function FormElementBSB({
     return () => {
       abortController.abort()
     }
-  }, [formId, isValidFormat, text, onChange, element])
+  }, [formId, isOffline, isValidFormat, text, onChange, element])
 
   const { isLookingUp } = React.useContext(LookupNotificationContext)
   const isDisplayingValidationMessage =

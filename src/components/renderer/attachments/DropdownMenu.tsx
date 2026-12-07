@@ -6,6 +6,7 @@ import MaterialIcon from '../../MaterialIcon'
 
 interface Props {
   readOnly: boolean
+  fileName: string
   /** If set to `undefined`, the remove button will be hidden */
   onRemove: (() => void) | undefined
   onDownload?: () => void
@@ -17,6 +18,7 @@ interface Props {
 
 const DropdownMenu = ({
   readOnly,
+  fileName,
   onRemove,
   onDownload,
   onRetry,
@@ -25,6 +27,8 @@ const DropdownMenu = ({
   onCrop,
 }: Props) => {
   const dropDownRef = React.useRef(null)
+  const triggerRef = React.useRef<HTMLButtonElement>(null)
+  const menuId = React.useId()
   const [isShowingMore, showMore, hideMore] = useBooleanState(false)
 
   useClickOutsideElement(
@@ -36,34 +40,85 @@ const DropdownMenu = ({
     }, [hideMore, isShowingMore]),
   )
 
+  // Hiding the focused menu item would otherwise drop focus to the document
+  const hideMoreAndFocusTrigger = () => {
+    hideMore()
+    triggerRef.current?.focus()
+  }
+
+  // Anchors without an href are not focusable or keyboard activatable
+  const getMenuItemProps = (onSelect: () => void) => {
+    const handleSelect = () => {
+      hideMoreAndFocusTrigger()
+      onSelect()
+    }
+    return {
+      role: 'menuitem',
+      tabIndex: 0,
+      onClick: handleSelect,
+      onKeyDown: (event: React.KeyboardEvent<HTMLAnchorElement>) => {
+        if (event.key === 'Enter') {
+          event.preventDefault()
+          handleSelect()
+        } else if (event.key === ' ') {
+          event.preventDefault()
+        }
+      },
+      // Selecting on Space keydown moves focus to the trigger, which Firefox
+      // then clicks on keyup and reopens the menu
+      onKeyUp: (event: React.KeyboardEvent<HTMLAnchorElement>) => {
+        if (event.key === ' ') {
+          event.preventDefault()
+          handleSelect()
+        }
+      },
+    }
+  }
+
   return (
     <div
       className={clsx('dropdown is-right ob-files__menu', {
         'is-active': isShowingMore,
       })}
       ref={dropDownRef}
+      onBlur={(event) => {
+        // relatedTarget is null when clicking elements Safari does not focus
+        // (e.g. the "Open" link); clicks outside are handled by useClickOutsideElement
+        if (
+          isShowingMore &&
+          event.relatedTarget &&
+          !event.currentTarget.contains(event.relatedTarget)
+        ) {
+          hideMore()
+        }
+      }}
+      onKeyDown={(event) => {
+        if (isShowingMore && event.key === 'Escape') {
+          event.preventDefault()
+          hideMoreAndFocusTrigger()
+        }
+      }}
     >
       <div className="dropdown-trigger">
         <button
+          ref={triggerRef}
           type="button"
           className="button ob-files__menu-button cypress-file-menu-button"
+          aria-label={`More options for ${fileName}`}
           aria-haspopup="true"
-          aria-controls="dropdown-menu"
+          aria-expanded={isShowingMore}
+          aria-controls={menuId}
           onClick={isShowingMore ? hideMore : showMore}
         >
           <MaterialIcon className="ob-files__menu-icon">more_vert</MaterialIcon>
         </button>
       </div>
-      <div className="dropdown-menu" role="menu">
+      <div className="dropdown-menu" id={menuId} role="menu">
         <div className="dropdown-content">
           {onRetry && (
             <a
               className="dropdown-item cypress-file-retry-button"
-              onClick={() => {
-                hideMore()
-                onRetry()
-              }}
-              role="menuitem"
+              {...getMenuItemProps(onRetry)}
             >
               Retry
             </a>
@@ -71,11 +126,7 @@ const DropdownMenu = ({
           {onDownload && (
             <a
               className="dropdown-item cypress-file-download-button"
-              onClick={() => {
-                hideMore()
-                onDownload()
-              }}
-              role="menuitem"
+              {...getMenuItemProps(onDownload)}
             >
               Download
             </a>
@@ -91,9 +142,8 @@ const DropdownMenu = ({
                 alignItems: 'center',
                 gap: 2,
               }}
-              onClick={() => {
-                hideMore()
-              }}
+              onClick={hideMoreAndFocusTrigger}
+              role="menuitem"
             >
               <span>Open</span>
               <MaterialIcon className="icon-small">open_in_new</MaterialIcon>
@@ -102,11 +152,7 @@ const DropdownMenu = ({
           {onRemove && !readOnly && (
             <a
               className="dropdown-item cypress-file-remove-button"
-              onClick={() => {
-                hideMore()
-                onRemove()
-              }}
-              role="menuitem"
+              {...getMenuItemProps(onRemove)}
             >
               Remove
             </a>
@@ -114,11 +160,7 @@ const DropdownMenu = ({
           {onAnnotate && !readOnly && (
             <a
               className="dropdown-item cypress-file-annotate-button"
-              onClick={() => {
-                hideMore()
-                onAnnotate()
-              }}
-              role="menuitem"
+              {...getMenuItemProps(onAnnotate)}
             >
               Annotate
             </a>
@@ -126,11 +168,7 @@ const DropdownMenu = ({
           {onCrop && !readOnly && (
             <a
               className="dropdown-item cypress-file-crop-button"
-              onClick={() => {
-                hideMore()
-                onCrop()
-              }}
-              role="menuitem"
+              {...getMenuItemProps(onCrop)}
             >
               Crop
             </a>

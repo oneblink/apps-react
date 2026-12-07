@@ -1,7 +1,7 @@
 {
   "name": "@oneblink/apps-react",
   "description": "Helper functions for OneBlink apps in ReactJS.",
-  "version": "13.5.1-beta.4",
+  "version": "13.9.0-beta.4",
   "author": "OneBlink <developers@oneblink.io> (https://oneblink.io)",
   "bugs": {
     "url": "https://github.com/oneblink/apps-react/issues"
@@ -12,7 +12,7 @@
     "@emotion/react": "^11.14.0",
     "@emotion/styled": "^11.14.1",
     "@nylas/react": "^3.1.2",
-    "@oneblink/sdk-core": "^10.2.1-beta.1",
+    "@oneblink/sdk-core": "^10.4.0-beta.3",
     "@oneblink/storage": "^9.0.2-beta.1",
     "@react-google-maps/api": "^2.20.8",
     "@react-input/mask": "^2.0.4",
@@ -57,7 +57,7 @@
     "@eslint/js": "^9.39.2",
     "@mui/material": "^7.3.7",
     "@mui/x-date-pickers": "^8.27.0",
-    "@oneblink/release-cli": "^5.2.2",
+    "@oneblink/release-cli": "^5.2.4",
     "@oneblink/types": "github:oneblink/types",
     "@types/blueimp-load-image": "^5.16.6",
     "@types/color": "^3.0.6",

@@ -1,13 +1,18 @@
 import { paymentService } from '../../apps'
 import { SubmissionTypes } from '@oneblink/types'
 import React from 'react'
-import WestpacQuickStreamPaymentForm from './WestpacQuickStreamPaymentForm'
-import useQuery from '../../hooks/useQuery'
 import useLoadDataState from '../../hooks/useLoadDataState'
 import OnLoading from '../renderer/OnLoading'
 import MaterialIcon from '../MaterialIcon'
 import { CaptchaType } from '../../types/form'
+import SessionPaymentForm from './SessionPaymentForm'
 
+/**
+ * Renders the in-app payment form for a form submission. Reads the payment
+ * session from the page URL and the submission result from local storage, then
+ * renders `<SessionPaymentForm />`. `onCompleted` and `onCancelled` receive the
+ * receipt URL for that submission.
+ */
 function PaymentForm({
   captchaSiteKey,
   captchaType,
@@ -26,68 +31,23 @@ function PaymentForm({
   appImageUrl?: string
   title?: string
 }) {
-  const query = useQuery()
+  const loadPayment = React.useCallback(async () => {
+    const session = paymentService.getPaymentFormSession(window.location.search)
+    const { formSubmissionResult } =
+      await paymentService.getFormSubmissionResultPayment()
+    const paymentType = formSubmissionResult.payment?.submissionEvent.type
+    if (
+      !paymentType ||
+      !paymentService.paymentProviderRendersInApp(paymentType)
+    ) {
+      throw new Error(
+        `"${paymentType}" payment events do not support a custom payment form.`,
+      )
+    }
+    return { session, formSubmissionResult }
+  }, [])
 
-  const loadPaymentFormConfiguration = React.useCallback(
-    async (abortSignal: AbortSignal) => {
-      const formSubmissionPaymentId = query.formSubmissionPaymentId
-      if (typeof formSubmissionPaymentId !== 'string') {
-        throw new Error(
-          'It looks like you are attempting to make an unknown payment.',
-        )
-      }
-
-      const { formSubmissionResult, paymentSubmissionEvent } =
-        await paymentService.getFormSubmissionResultPayment()
-      switch (paymentSubmissionEvent.type) {
-        case 'WESTPAC_QUICK_STREAM': {
-          const { supplierBusinessCode, publishableApiKey, isTestMode } =
-            await paymentService.westpacQuickStream.getPaymentFormConfiguration(
-              {
-                formSubmissionPaymentId,
-                formSubmissionResult,
-                paymentSubmissionEvent,
-                abortSignal,
-              },
-            )
-          return {
-            renderPaymentForm: () => (
-              <WestpacQuickStreamPaymentForm
-                formSubmissionResult={formSubmissionResult}
-                paymentSubmissionEvent={paymentSubmissionEvent}
-                formSubmissionPaymentId={formSubmissionPaymentId}
-                supplierBusinessCode={supplierBusinessCode}
-                publishableApiKey={publishableApiKey}
-                isTestMode={isTestMode}
-                captchaSiteKey={captchaSiteKey}
-                captchaType={captchaType}
-                onCompleted={onCompleted}
-                onCancelled={onCancelled}
-                appImageUrl={appImageUrl}
-                title={title}
-              />
-            ),
-          }
-        }
-        default: {
-          throw new Error(
-            `"${paymentSubmissionEvent.type}" payment events do not support a custom payment form.`,
-          )
-        }
-      }
-    },
-    [
-      appImageUrl,
-      captchaSiteKey,
-      captchaType,
-      onCancelled,
-      onCompleted,
-      query.formSubmissionPaymentId,
-      title,
-    ],
-  )
-
-  const [state] = useLoadDataState(loadPaymentFormConfiguration)
+  const [state] = useLoadDataState(loadPayment)
 
   switch (state.status) {
     case 'LOADING': {
@@ -118,9 +78,83 @@ function PaymentForm({
       )
     }
     case 'SUCCESS': {
-      return state.result.renderPaymentForm()
+      return (
+        <SubmissionPaymentForm
+          session={state.result.session}
+          formSubmissionResult={state.result.formSubmissionResult}
+          captchaSiteKey={captchaSiteKey}
+          captchaType={captchaType}
+          onCompleted={onCompleted}
+          onCancelled={onCancelled}
+          appImageUrl={appImageUrl}
+          title={title}
+        />
+      )
     }
   }
+}
+
+function SubmissionPaymentForm({
+  session,
+  formSubmissionResult,
+  captchaSiteKey,
+  captchaType,
+  onCompleted,
+  onCancelled,
+  appImageUrl,
+  title,
+}: {
+  session: paymentService.PaymentFormSession
+  formSubmissionResult: Parameters<
+    typeof paymentService.getCancelledPaymentReceiptUrl
+  >[0]
+  captchaSiteKey: string
+  captchaType?: CaptchaType
+  onCompleted: (result: {
+    formSubmissionPayment: SubmissionTypes.FormSubmissionPayment
+    paymentReceiptUrl: string
+  }) => void
+  onCancelled: (result: { paymentReceiptUrl: string }) => void
+  appImageUrl?: string
+  title?: string
+}) {
+  const handleCompleted = React.useCallback(
+    ({
+      formSubmissionPayment,
+    }: {
+      formSubmissionPayment: SubmissionTypes.FormSubmissionPayment
+    }) => {
+      onCompleted({
+        formSubmissionPayment,
+        paymentReceiptUrl: paymentService.getCompletedPaymentReceiptUrl({
+          formSubmissionResult,
+          formSubmissionPayment,
+        }),
+      })
+    },
+    [formSubmissionResult, onCompleted],
+  )
+
+  const handleCancelled = React.useCallback(() => {
+    onCancelled({
+      paymentReceiptUrl: paymentService.getCancelledPaymentReceiptUrl(
+        formSubmissionResult,
+        session.formSubmissionPaymentId,
+      ),
+    })
+  }, [formSubmissionResult, onCancelled, session.formSubmissionPaymentId])
+
+  return (
+    <SessionPaymentForm
+      session={session}
+      captchaSiteKey={captchaSiteKey}
+      captchaType={captchaType}
+      onCompleted={handleCompleted}
+      onCancelled={handleCancelled}
+      appImageUrl={appImageUrl}
+      title={title}
+    />
+  )
 }
 
 export default React.memo(PaymentForm)

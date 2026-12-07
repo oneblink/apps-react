@@ -1,6 +1,11 @@
-import { SubmissionTypes, ApprovalTypes, FormTypes } from '@oneblink/types'
+import {
+  SubmissionTypes,
+  ApprovalTypes,
+  FormTypes,
+  SubmissionEventTypes,
+} from '@oneblink/types'
 import OneBlinkAppsError from './services/errors/oneBlinkAppsError'
-import { isOffline } from './offline-service'
+import { isOffline, OFFLINE_ERROR_MESSAGE } from './offline-service'
 import {
   deleteRequest,
   getRequest,
@@ -11,6 +16,7 @@ import {
 } from './services/fetch'
 import tenants from './tenants'
 import Sentry from './Sentry'
+import { rememberPaymentSubmissionResult } from './services/payment-submission-result'
 export { getFlowInstanceNodesWithMeta } from '../services/getFlowInstanceNodesWithMeta'
 
 export type FormSubmissionApprovalsResponse = {
@@ -21,6 +27,10 @@ export type FormSubmissionApprovalsResponse = {
     latestSuccessfulFormSubmissionPayment:
       | SubmissionTypes.FormSubmissionPayment
       | undefined
+    /** True while this approval has a checkout that has not finished. */
+    paymentInProgress?: boolean
+    /** Payment requests sent for this step, oldest first. */
+    paymentRequests?: SubmissionTypes.FormSubmissionPaymentRequest[]
   }>
 }
 
@@ -30,6 +40,8 @@ export type FormApprovalFlowInstanceHistory = {
   formSubmissionMetaEdits: SubmissionTypes.FormSubmissionMetaEdit[]
   formSubmissionApprovals: ApprovalTypes.FormSubmissionApproval[]
   successfulFormSubmissionPayment?: SubmissionTypes.FormSubmissionPayment
+  approvalStepPayments?: SubmissionTypes.FormSubmissionPayment[]
+  paymentRequests?: SubmissionTypes.FormSubmissionPaymentRequest[]
 }
 
 export type FormSubmissionApprovalResponse = {
@@ -225,6 +237,228 @@ export async function getFormSubmissionApproval(
 }
 
 /**
+ * Conflict code on the error thrown when an approval step already has a
+ * checkout in progress.
+ *
+ * #### Example
+ *
+ * ```js
+ * import {
+ *   approvalsService,
+ *   OneBlinkAppsError,
+ * } from '@oneblink/apps-react'
+ *
+ * try {
+ *   await approvalsService.createApprovalStepPayment(
+ *     formSubmissionApprovalId,
+ *     {
+ *       redirectUrl,
+ *       paymentFormUrl,
+ *       form,
+ *       submissionId,
+ *     },
+ *   )
+ * } catch (error) {
+ *   if (
+ *     error instanceof OneBlinkAppsError &&
+ *     error.conflict === approvalsService.PAYMENT_IN_PROGRESS_CONFLICT
+ *   ) {
+ *     console.log('A payment is already in progress')
+ *   }
+ * }
+ * ```
+ */
+export const PAYMENT_IN_PROGRESS_CONFLICT = 'PAYMENT_IN_PROGRESS'
+
+/**
+ * Create a payment for an approval step. Returns the details needed to send the
+ * user to the payment provider. When the provider redirects to `redirectUrl`,
+ * the receipt for this payment can be displayed. Throws an `OneBlinkAppsError`
+ * with `conflict` set to `PAYMENT_IN_PROGRESS_CONFLICT` when a checkout for
+ * this step is already in progress.
+ *
+ * #### Example
+ *
+ * ```js
+ * const payment = await approvalsService.createApprovalStepPayment(
+ *   'd27966cc-128d-48a2-b681-6ad52012e113',
+ *   {
+ *     redirectUrl:
+ *       'https://approvals.example/approvals/d27966cc-128d-48a2-b681-6ad52012e113/payment-receipt',
+ *     paymentFormUrl:
+ *       'https://approvals.example/approvals/d27966cc-128d-48a2-b681-6ad52012e113/payment',
+ *     form,
+ *     submissionId: '89c6e98e-f56f-45fc-84fe-c4fc62331d34',
+ *   },
+ * )
+ * ```
+ *
+ * @param formSubmissionApprovalId
+ * @param options
+ * @param options.redirectUrl The URL the payment provider redirects to when the
+ *   payment finishes.
+ * @param options.paymentFormUrl The in-app payment page. Required for providers
+ *   that render their payment form in the app.
+ * @param options.form The form definition for this approval.
+ * @param options.submissionId The submission this approval belongs to.
+ * @param options.replacePendingPayment Cancel a checkout that is already in
+ *   progress so this payment can start. Leave unset to reject that checkout.
+ * @param abortSignal
+ * @returns
+ */
+export async function createApprovalStepPayment(
+  formSubmissionApprovalId: string,
+  options: {
+    redirectUrl: string
+    paymentFormUrl?: string
+    form: FormTypes.Form
+    submissionId: string
+    replacePendingPayment?: boolean
+  },
+  abortSignal?: AbortSignal,
+): Promise<{
+  hostedFormUrl: string
+  amount: number
+  paymentSubmissionEvent: SubmissionEventTypes.FormPaymentEvent
+  customerReferenceNumber?: string
+}> {
+  const {
+    redirectUrl,
+    paymentFormUrl,
+    form,
+    submissionId,
+    replacePendingPayment,
+  } = options
+  let result: {
+    hostedFormUrl: string
+    amount: number
+    paymentSubmissionEvent: SubmissionEventTypes.FormPaymentEvent
+    customerReferenceNumber?: string
+  }
+  try {
+    result = await postRequest(
+      `${tenants.current.apiOrigin}/form-submission-approvals/${formSubmissionApprovalId}/payment`,
+      {
+        redirectUrl,
+        paymentFormUrl,
+        replacePendingPayment,
+      },
+      abortSignal,
+    )
+  } catch (error) {
+    if (
+      error instanceof HTTPError &&
+      error.status === 409 &&
+      error.conflict === PAYMENT_IN_PROGRESS_CONFLICT
+    ) {
+      throw new OneBlinkAppsError(
+        'A payment is already in progress for this step. Finish or cancel that payment before starting another.',
+        {
+          httpStatusCode: error.status,
+          conflict: PAYMENT_IN_PROGRESS_CONFLICT,
+          originalError: error,
+        },
+      )
+    }
+    throw error
+  }
+
+  await rememberPaymentSubmissionResult({
+    submission: {},
+    // The post-submission receipt is written for the original submitter.
+    // This result has no submission to fill its injectables.
+    definition: {
+      ...form,
+      postSubmissionReceipt: undefined,
+    },
+    preFillFormDataId: null,
+    submissionId,
+    submissionTimestamp: new Date().toISOString(),
+    payment: {
+      amount: result.amount,
+      paymentReceiptUrl: redirectUrl,
+      paymentFormUrl,
+      hostedFormUrl: result.hostedFormUrl,
+      submissionEvent: result.paymentSubmissionEvent,
+    },
+    scheduling: null,
+    isInPendingQueue: false,
+    isOffline: false,
+    isUploadingAttachments: false,
+  })
+
+  return result
+}
+
+/**
+ * Email a recipient a link to review the submission and pay this approval step.
+ *
+ * #### Example
+ *
+ * ```js
+ * const { paymentRequests } =
+ *   await approvalsService.requestApprovalStepPayment(
+ *     'd27966cc-128d-48a2-b681-6ad52012e113',
+ *     {
+ *       delivery: {
+ *         method: 'EMAIL',
+ *         email: 'payer@example.com',
+ *         name: 'Alex',
+ *       },
+ *     },
+ *   )
+ * ```
+ *
+ * @param formSubmissionApprovalId
+ * @param options
+ * @param options.delivery How to send the request. Only email is supported.
+ * @param abortSignal
+ * @returns The payment requests sent for this step. Tokens are not included.
+ */
+export async function requestApprovalStepPayment(
+  formSubmissionApprovalId: string,
+  options: {
+    delivery: SubmissionTypes.FormSubmissionPaymentRequestDelivery
+  },
+  abortSignal?: AbortSignal,
+): Promise<{
+  paymentRequests: SubmissionTypes.FormSubmissionPaymentRequest[]
+}> {
+  return await postRequest(
+    `${tenants.current.apiOrigin}/form-submission-approvals/${formSubmissionApprovalId}/payment-requests`,
+    options,
+    abortSignal,
+  )
+}
+
+/**
+ * Skip the payment for an approval step and continue the approval flow.
+ *
+ * #### Example
+ *
+ * ```js
+ * const formSubmissionApproval =
+ *   await approvalsService.skipApprovalStepPayment(
+ *     'd27966cc-128d-48a2-b681-6ad52012e113',
+ *   )
+ * ```
+ *
+ * @param formSubmissionApprovalId
+ * @param abortSignal
+ * @returns
+ */
+export async function skipApprovalStepPayment(
+  formSubmissionApprovalId: string,
+  abortSignal?: AbortSignal,
+): Promise<ApprovalTypes.FormSubmissionApproval> {
+  return await postRequest(
+    `${tenants.current.apiOrigin}/form-submission-approvals/${formSubmissionApprovalId}/skip-payment`,
+    {},
+    abortSignal,
+  )
+}
+
+/**
  * Update a single FormSubmissionApproval assigned to the current user.
  *
  * #### Example
@@ -268,13 +502,10 @@ export async function updateFormSubmissionApproval(
 
     const error = err as HTTPError
     if (isOffline()) {
-      throw new OneBlinkAppsError(
-        'You are currently offline, please connect to the internet and try again',
-        {
-          originalError: error,
-          isOffline: true,
-        },
-      )
+      throw new OneBlinkAppsError(OFFLINE_ERROR_MESSAGE, {
+        originalError: error,
+        isOffline: true,
+      })
     }
     switch (error.status) {
       case 401: {
@@ -372,13 +603,10 @@ export async function reopenFormApprovalFlowInstance(
 
     const error = err as HTTPError
     if (isOffline()) {
-      throw new OneBlinkAppsError(
-        'You are currently offline, please connect to the internet and try again',
-        {
-          originalError: error,
-          isOffline: true,
-        },
-      )
+      throw new OneBlinkAppsError(OFFLINE_ERROR_MESSAGE, {
+        originalError: error,
+        isOffline: true,
+      })
     }
     switch (error.status) {
       case 401: {
@@ -470,13 +698,10 @@ export async function closeFormApprovalFlowInstance(
 
     const error = err as HTTPError
     if (isOffline()) {
-      throw new OneBlinkAppsError(
-        'You are currently offline, please connect to the internet and try again',
-        {
-          originalError: error,
-          isOffline: true,
-        },
-      )
+      throw new OneBlinkAppsError(OFFLINE_ERROR_MESSAGE, {
+        originalError: error,
+        isOffline: true,
+      })
     }
     switch (error.status) {
       case 401: {
@@ -539,13 +764,10 @@ export async function getFormApprovalFlows(
 
     const error = err as HTTPError
     if (isOffline()) {
-      throw new OneBlinkAppsError(
-        'You are currently offline, please connect to the internet and try again',
-        {
-          originalError: error,
-          isOffline: true,
-        },
-      )
+      throw new OneBlinkAppsError(OFFLINE_ERROR_MESSAGE, {
+        originalError: error,
+        isOffline: true,
+      })
     }
     switch (error.status) {
       case 401: {
@@ -733,13 +955,10 @@ export async function getFormApprovalUsernames(
 
     const error = err as HTTPError
     if (isOffline()) {
-      throw new OneBlinkAppsError(
-        'You are currently offline, please connect to the internet and try again',
-        {
-          originalError: error,
-          isOffline: true,
-        },
-      )
+      throw new OneBlinkAppsError(OFFLINE_ERROR_MESSAGE, {
+        originalError: error,
+        isOffline: true,
+      })
     }
     switch (error.status) {
       case 401: {
@@ -827,13 +1046,10 @@ export async function createApprovalAdditionalNote({
 
     const error = err as HTTPError
     if (isOffline()) {
-      throw new OneBlinkAppsError(
-        'You are currently offline, please connect to the internet and try again',
-        {
-          originalError: error,
-          isOffline: true,
-        },
-      )
+      throw new OneBlinkAppsError(OFFLINE_ERROR_MESSAGE, {
+        originalError: error,
+        isOffline: true,
+      })
     }
     switch (error.status) {
       case 401: {
@@ -930,13 +1146,10 @@ export async function updateApprovalAdditionalNote({
 
     const error = err as HTTPError
     if (isOffline()) {
-      throw new OneBlinkAppsError(
-        'You are currently offline, please connect to the internet and try again',
-        {
-          originalError: error,
-          isOffline: true,
-        },
-      )
+      throw new OneBlinkAppsError(OFFLINE_ERROR_MESSAGE, {
+        originalError: error,
+        isOffline: true,
+      })
     }
     switch (error.status) {
       case 401: {
@@ -1021,13 +1234,10 @@ export async function deleteApprovalAdditionalNote({
 
     const error = err as HTTPError
     if (isOffline()) {
-      throw new OneBlinkAppsError(
-        'You are currently offline, please connect to the internet and try again',
-        {
-          originalError: error,
-          isOffline: true,
-        },
-      )
+      throw new OneBlinkAppsError(OFFLINE_ERROR_MESSAGE, {
+        originalError: error,
+        isOffline: true,
+      })
     }
     switch (error.status) {
       case 401: {

@@ -68,6 +68,8 @@ function FormElementDateTime({
     maxDate,
     minDate,
     ariaDescribedby,
+    label: element.label,
+    format: shortDateTimeFormat,
     placeholder: element.placeholderValue,
     className: 'cypress-date-time-control',
     disabled: readOnly,
@@ -109,6 +111,7 @@ function FormElementDateTime({
           {!readOnly && (
             <PickerInputButton
               tooltip="Select date and time"
+              label={element.label}
               onClick={openDateTimePicker}
               icon="date_range"
             />

@@ -7,9 +7,75 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `autoSavePromptTitle`, `autoSavePromptMessage`, `autoSavePromptStartAgainLabel` and `autoSavePromptContinueLabel` props on `<OneBlinkAutoSaveForm />` to customise the wording of the dialog displayed when auto save data is found
+
+### Changed
+
+- Renamed the page "Back" button to "Previous"
+
+### Fixed
+
+- submit button accessible name not starting with its visible label when submission is conditionally disabled
+- files element add and file menu buttons not announcing the element label, required state, purpose or file name to screen readers
+- Date, Time and Date & Time elements: picker buttons are named after the element label, and the expected format is announced once a value is entered, or while empty when a custom placeholder replaces the format (an empty input with no custom placeholder already announces the format as its value)
+- Added descriptive accessible names to the page "Previous" and "Next" buttons
+- page stepper numbers not being hidden from screen readers and page stepper names not announcing validation errors
+- date, time and date & time element picker buttons having a lighter border than the input
+- files element file menu options other than "Open" not being reachable or selectable with the keyboard
+- files element file menu staying open when focus moves out of it, causing screen readers to stop announcing the next focused element
+
+## [13.8.0] - 2026-12-02
+
+### Added
+
+- Support for Stripe payment events in `paymentService` and `<PaymentReceipt />`
+- `approvalsService.requestApprovalStepPayment()`
+- `paymentService.reviewFormSubmissionPaymentRequest()`
+- `paymentService.startFormSubmissionPaymentRequest()`
+- `primaryActionLabel`, `onPrimaryActionClick`, `isPrimaryActionLoading` and `isPrimaryActionDisabled` on `<OneBlinkReadOnlyForm />` to render a button in place of the submit button on the last visible page
+
+### Fixed
+
+- `<MfaAuthenticatorAppDialog />` not displaying an error when an incorrect code is entered while setting up an authenticator app
+
+### Dependencies
+
+- update @oneblink/sdk-core to [10.4.0-beta.3](https://github.com/oneblink/sdk-core-js/blob/master/CHANGELOG.md) (from [10.3.0-beta.1](https://github.com/oneblink/sdk-core-js/blob/master/CHANGELOG.md))
+
+## [13.7.0] - 2026-11-19
+
+### Added
+
+- `isHidden` and `hiddenFrom` on page elements to hide a page from submitters, approvers, or both
+
+### Fixed
+
+- ABN, autocomplete search and BSB elements showing "Failed to fetch" instead of the offline message
+- address, API.NSW Liquor Licence and Civica Street Name elements prefixing error messages with "OneBlinkAppsError:"
+- auto save data still existing after submitting, saving a draft, cancelling or navigating away when an auto save was already in progress, or after submitting when a change was made at the same time (e.g. recaptchas being reset)
+- `autoSaveService.deleteAutoSaveData()` not deleting the last element updated, section state and elapsed duration saved alongside the submission
+- address and autocomplete elements running a lookup twice when an option is selected with the mouse and focus then leaves the field
+
+## [13.6.0] - 2026-11-17
+
+### Added
+
+- `<SessionPaymentForm />` for an in-app payment form that takes a `PaymentFormSession`. `<PaymentForm />` renders it for form submission payments and still passes `paymentReceiptUrl` to `onCompleted` and `onCancelled`.
+- `paymentService.getCompletedPaymentReceiptUrl()` and `paymentService.getCancelledPaymentReceiptUrl()` for in-app payment receipt URLs.
+- `<ApprovalStepPaymentReceipt />` for approval step payment receipts.
+- `paymentService.getFailureDetailsFromFormSubmissionPayment()` for the stored failure message and each provider's response fields.
+
 ### Fixed
 
 - OneBlink US tenant locale returning `en-AU`
+
+### Dependencies
+
+- update @oneblink/sdk-core to [10.3.0-beta.1](https://github.com/oneblink/sdk-core-js/blob/master/CHANGELOG.md) (from [10.2.0-beta.1](https://github.com/oneblink/sdk-core-js/blob/master/CHANGELOG.md))
+
+- update @oneblink/storage to [9.0.2-beta.1](https://github.com/oneblink/storage/blob/master/CHANGELOG.md) (from [9.0.0-beta.4](https://github.com/oneblink/storage/blob/master/CHANGELOG.md))
 
 ## [13.5.0] - 2026-10-28
 

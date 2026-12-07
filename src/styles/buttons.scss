@@ -11,6 +11,16 @@
   outline: $input-focus-border-color auto 3px;
 }
 
+// Buttons attached to an input (e.g. date/time pickers) should share the
+// input's border colour so the group has consistent contrast.
+// Coloured buttons (e.g. the primary lookup button) keep their own border
+// colour so it stays consistent across rest, hover, active and focus states.
+.button.is-input-addon:not(.is-primary),
+.button.is-input-addon:not(.is-primary):hover,
+.button.is-input-addon:not(.is-primary):active {
+  border-color: $input-border-color;
+}
+
 .ob-button {
   min-width: 140px;
 }

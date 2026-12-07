@@ -33,4 +33,8 @@ class ElementDOMId {
   }
 }
 
+export function getElementLabelDOMId(elementDOMId: string) {
+  return `${elementDOMId}-label`
+}
+
 export default ElementDOMId

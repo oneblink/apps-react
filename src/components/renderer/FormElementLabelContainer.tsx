@@ -4,6 +4,7 @@ import clsx from 'clsx'
 import { FormTypes } from '@oneblink/types'
 import useReplaceableText from '../../hooks/useReplaceableText'
 import QuillHTML from '../QuillHTML'
+import { getElementLabelDOMId } from '../../utils/elementDOMIds'
 
 function FormElementLabelContainer({
   className,
@@ -12,7 +13,7 @@ function FormElementLabelContainer({
   required,
   children,
   leading,
-  associateLabelWithInput = true
+  associateLabelWithInput = true,
 }: {
   className: string
   element: FormTypes.FormElementBase
@@ -22,7 +23,6 @@ function FormElementLabelContainer({
   leading?: React.ReactNode
   associateLabelWithInput?: boolean
 }) {
-
   return (
     <div className={clsx('ob-form__element', className)}>
       <div className="label ob-label__container">
@@ -32,7 +32,7 @@ function FormElementLabelContainer({
             'ob-label__required is-required': required,
           })}
           htmlFor={associateLabelWithInput ? id : undefined}
-          id={`${id}-label`}
+          id={getElementLabelDOMId(id)}
         >
           {element.label}
         </label>
