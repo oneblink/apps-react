@@ -1622,7 +1622,7 @@ function OneBlinkFormBase({
                                           aria-label={`${page.label}${hasErrors ? ' has errors' : ''}, page ${index + 1} of ${visiblePages.length}`}
                                           aria-current={
                                             currentPage.id === page.id
-                                              ? 'step'
+                                              ? 'page'
                                               : undefined
                                           }
                                           className={clsx(
