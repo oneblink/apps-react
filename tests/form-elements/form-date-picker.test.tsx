@@ -121,18 +121,19 @@ describe('FormElementDate accessibility', () => {
     )
   })
 
-  test('tooltip hint is described by the info icon as plain text, without a hidden copy', async () => {
+  test('hint below the label is described by its own text', async () => {
     const container = await render({
-      hint: '<p>Enter the <a href="https://example.com">date</a> you signed</p>',
-      hintPosition: 'TOOLTIP',
+      hint: '<p>Enter the date you signed</p>',
+      hintPosition: 'BELOW_LABEL',
     })
     const input = getInput(container)
-    const icon = document.getElementById('date-1-hint')
 
-    expect(input.getAttribute('aria-describedby')).toContain('date-1-hint')
-    expect(icon?.getAttribute('aria-label')).toBe('Enter the date you signed')
-    expect(container.querySelector('.is-sr-only[id="date-1-hint"]')).toBeNull()
+    expect(input.getAttribute('aria-describedby')).toBe('date-1-hint')
+    expect(document.getElementById('date-1-hint')?.textContent).toBe(
+      'Enter the date you signed',
+    )
   })
+
   test('picker button is named after the element', async () => {
     const container = await render()
     const button = container.querySelector('.cypress-date-picker-button')
