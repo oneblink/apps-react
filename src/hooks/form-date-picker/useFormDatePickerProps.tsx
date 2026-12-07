@@ -6,13 +6,33 @@ import { PopperProps, TextFieldProps, useMediaQuery } from '@mui/material'
 import Tooltip from '../../components/renderer/Tooltip'
 import MaterialIcon from '../../components/MaterialIcon'
 
+/**
+ * Convert a date-fns format (e.g. `dd/MM/yyyy h:mm a`) into a description that
+ * screen readers announce letter by letter (e.g. `D D/M M/Y Y Y Y h:m m
+ * AM/PM`). Abbreviations are kept, but spaced out so that `mm` is not read as
+ * "millimetre".
+ */
+export function getFormatDescription(dateFnsFormat: string) {
+  const meridiem = new Map([['a', 'AM/PM']])
+  return dateFnsFormat.replace(/y+|M+|d+|h+|H+|m+|s+|a/g, (token) => {
+    return (
+      meridiem.get(token) ??
+      token.replace(/y/g, 'Y').replace(/d/g, 'D').split('').join(' ')
+    )
+  })
+}
+
 export const PickerInputButton = React.memo(function PickerInputButton({
   icon,
   tooltip,
+  label,
   onClick,
 }: {
   icon: string
+  /** The visible tooltip and the start of the accessible name e.g. "Choose date" */
   tooltip: string
+  /** The label of the element the button belongs to */
+  label: string
   onClick: () => void
 }) {
   return (
@@ -22,6 +42,7 @@ export const PickerInputButton = React.memo(function PickerInputButton({
           onClick={onClick}
           className="button is-input-addon cypress-date-picker-button"
           type="button"
+          aria-label={`${tooltip} for ${label}`}
         >
           <span className="icon">
             <MaterialIcon>{icon}</MaterialIcon>
@@ -68,6 +89,8 @@ export default function useFormDatePickerProps({
   maxDate,
   minDate,
   ariaDescribedby,
+  label,
+  format,
   placeholder,
   disabled,
   className,
@@ -80,6 +103,10 @@ export default function useFormDatePickerProps({
   maxDate: string | undefined
   minDate: string | undefined
   ariaDescribedby: string | undefined
+  /** The label of the element, included in the accessible name of the input */
+  label?: string
+  /** The date-fns format of the input, e.g. dd/MM/yyyy */
+  format?: string
   placeholder: string | undefined
   disabled: boolean | undefined
   className: string
@@ -145,6 +172,17 @@ export default function useFormDatePickerProps({
           id,
           placeholder: placeholder,
           'aria-describedby': ariaDescribedby,
+          // The format is part of the accessible name so that it is announced
+          // when the input is focused. This is needed even when the input is
+          // empty without a custom placeholder: the raw format mask exposed
+          // as the value is read by some screen readers (e.g. Narrator) as
+          // "millimetre" for `MM`/`mm`, so the spaced out description is
+          // required.
+          'aria-label': format
+            ? [label, `format ${getFormatDescription(format)}`]
+                .filter(Boolean)
+                .join(', ')
+            : undefined,
           'aria-required': required,
           onBlur,
           className: clsx('input ob-input', className),

@@ -73,6 +73,8 @@ function FormElementDate({
     maxDate,
     minDate,
     ariaDescribedby,
+    label: element.label,
+    format: shortDateFormat,
     placeholder: element.placeholderValue,
     className: 'cypress-date-control',
     onBlur: setIsDirty,
@@ -118,6 +120,7 @@ function FormElementDate({
           {!readOnly && (
             <PickerInputButton
               tooltip="Select date"
+              label={element.label}
               onClick={openDatePicker}
               icon="event"
             />

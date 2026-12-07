@@ -19,6 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - submit button accessible name not starting with its visible label when submission is conditionally disabled
 - files element add and file menu buttons not announcing the element label, required state, purpose or file name to screen readers
+- Date, Time and Date & Time elements: picker buttons are named after the element label, and the expected format is announced once a value is entered, or while empty when a custom placeholder replaces the format (an empty input with no custom placeholder already announces the format as its value)
 - Added descriptive accessible names to the page "Previous" and "Next" buttons
 - page stepper numbers not being hidden from screen readers and page stepper names not announcing validation errors
 - date, time and date & time element picker buttons having a lighter border than the input
