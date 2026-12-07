@@ -25,6 +25,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - date, time and date & time element picker buttons having a lighter border than the input
 - files element file menu options other than "Open" not being reachable or selectable with the keyboard
 - files element file menu staying open when focus moves out of it, causing screen readers to stop announcing the next focused element
+- Date, Time and Date & Time elements accepting values that are not in the expected format, such as `28-06-04`.
 
 ## [13.8.0] - 2026-12-02
 
