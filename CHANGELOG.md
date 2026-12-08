@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [13.9.0] - 2026-12-08
+
 ### Added
 
 - `autoSavePromptTitle`, `autoSavePromptMessage`, `autoSavePromptStartAgainLabel` and `autoSavePromptContinueLabel` props on `<OneBlinkAutoSaveForm />` to customise the wording of the dialog displayed when auto save data is found
