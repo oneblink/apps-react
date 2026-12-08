@@ -242,9 +242,11 @@ function WestpacQuickStreamPaymentForm({
   })
 
   const getRecaptchaToken = React.useCallback(async () => {
-    captchaRef.current?.reset()
     switch (captchaType) {
       case 'INVISIBLE': {
+        // Only reset the invisible captcha. Resetting a checkbox captcha here
+        // would invalidate the token the user already solved.
+        captchaRef.current?.reset()
         const token = await captchaRef.current
           ?.executeAsync()
           .catch((error) => {
@@ -324,8 +326,15 @@ function WestpacQuickStreamPaymentForm({
         })
         .then(onCompleted)
         .catch((error) => {
+          // A captcha token can only be verified once, so a new one is
+          // required for any retry. reset() does not call onChange, so the
+          // stored token must be cleared explicitly, otherwise a retry would
+          // submit the spent token and never show the "required" message.
+          captchaRef.current?.reset()
           setCompleteTransactionState((currentState) => ({
             ...currentState,
+            captchaToken: null,
+            displayCaptchaRequired: false,
             isCompletingTransaction: false,
             completeTransactionError: error,
           }))
