@@ -397,17 +397,19 @@ async function upsertDraft({
     return
   }
 
+  let conflictError: OneBlinkAppsError | undefined
   try {
     const isUsingPrivateDrafts = await checkIfUsingPrivateDrafts(
       draftSubmission.formsAppId,
     )
-    const { formSubmissionDraftVersion, conflictError } =
+    const { formSubmissionDraftVersion, conflictError: draftConflictError } =
       await saveDraftSubmission({
         draftSubmission,
         autoSaveKey,
         onProgress,
         skipUpload: !isUsingPrivateDrafts,
       })
+    conflictError = draftConflictError
 
     if (isUsingPrivateDrafts) {
       const localDraftsStorage = await getLocalDraftsFromStorage()
@@ -505,16 +507,19 @@ async function upsertDraft({
           priorityFn: undefined,
         })
       }
-      throw conflictError
+    } else {
+      syncDrafts({
+        throwError: false,
+        formsAppId: draftSubmission.formsAppId,
+      })
     }
-
-    syncDrafts({
-      throwError: false,
-      formsAppId: draftSubmission.formsAppId,
-    })
   } catch (err) {
     Sentry.captureException(err)
     throw errorHandler(err as Error)
+  }
+
+  if (conflictError) {
+    throw conflictError
   }
 }
 
@@ -952,7 +957,6 @@ async function syncDrafts({
               draftSubmission,
               autoSaveKey: undefined,
               abortSignal,
-              skipUpload: !isUsingPrivateDrafts,
             })
           if (conflictError) {
             newUnsyncedDraftSubmissions.push({
@@ -960,7 +964,10 @@ async function syncDrafts({
               uploadError: conflictError.message,
             })
           } else if (!formSubmissionDraftVersion) {
-            newUnsyncedDraftSubmissions.push(draftSubmission)
+            newUnsyncedDraftSubmissions.push({
+              ...draftSubmission,
+              uploadError: undefined,
+            })
           }
         } catch (error) {
           // Unexpected errors (e.g. local storage) keep the draft and flag it
