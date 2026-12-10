@@ -472,6 +472,68 @@ describe('draft-service', () => {
     })
   })
 
+  describe('upsertDraft: open Bugbot threads on PR #1163', () => {
+    it('does not leave synced drafts pending after a conflict with a pending submission', async () => {
+      const listener = vi.fn()
+      draftService.registerDraftsListener(listener)
+      seedUserDrafts({ synced: [makeFormSubmissionDraft('server-1')] })
+      mockSaveDraftSubmission.mockResolvedValue({
+        conflictError: conflictError(),
+      })
+
+      await expect(
+        draftService.upsertDraft({
+          draftSubmissionInput: makeDraftSubmissionInput(),
+          pendingTimestamp: 'pending-1',
+        }),
+      ).rejects.toThrow()
+      await flush()
+
+      const lastBroadcast = listener.mock.calls.at(-1)?.[0] as Array<{
+        downloadStatus: string
+      }>
+      expect(
+        lastBroadcast.map(({ downloadStatus }) => downloadStatus),
+      ).not.toContain('PENDING')
+    })
+
+    it('includes a saved draft in the broadcast when a sync is already running', async () => {
+      const listener = vi.fn()
+      draftService.registerDraftsListener(listener)
+      let pending = [
+        { formSubmissionDraftId: 'draft-1', timestamp: 'pending-1' },
+      ]
+      mockGetPendingQueueSubmissions.mockImplementation(async () => pending)
+      mockDeletePendingQueueSubmission.mockImplementation(async () => {
+        pending = []
+      })
+      serverDrafts = [makeFormSubmissionDraft('draft-1')]
+      mockSaveDraftSubmission.mockResolvedValue({
+        formSubmissionDraftVersion: { id: 'version-1' },
+      })
+
+      // Start a sync that never completes so the lock is held when upsertDraft syncs
+      mockGetCurrentFormsAppUser.mockImplementationOnce(
+        () => new Promise(() => {}),
+      )
+      void draftService.syncDrafts({ formsAppId: 1 })
+
+      await draftService.upsertDraft({
+        formSubmissionDraftId: 'draft-1',
+        draftSubmissionInput: makeDraftSubmissionInput(),
+        pendingTimestamp: 'pending-1',
+      })
+      await flush()
+
+      const lastBroadcast = listener.mock.calls.at(-1)?.[0] as Array<{
+        id?: string
+      }>
+      expect(lastBroadcast).toEqual(
+        expect.arrayContaining([expect.objectContaining({ id: 'draft-1' })]),
+      )
+    })
+  })
+
   describe('syncDrafts: retrying unsynced drafts', () => {
     it('S1: removes an unsynced draft once it uploads', async () => {
       seedUserDrafts({ unsynced: [makeDraftSubmission()] })

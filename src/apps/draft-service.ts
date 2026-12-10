@@ -468,7 +468,14 @@ async function upsertDraft({
         }
       }
 
-      const { downloadDraftsSubmissionData } = await setAndBroadcastDrafts({
+      await saveLocalDrafts(localDraftsStorage)
+
+      if (pendingTimestamp) {
+        await deletePendingQueueSubmission(pendingTimestamp)
+      }
+
+      // Broadcast after the pending submission is removed so the saved draft is included
+      const { downloadDraftsSubmissionData } = await broadcastLocalDrafts({
         localDraftsStorage,
         abortSignal,
         priorityFn: undefined,
@@ -491,23 +498,16 @@ async function upsertDraft({
       if (!updated) {
         publicDraftsStorage.push(draftSubmission)
       }
-      await setAndBroadcastPublicDrafts(publicDraftsStorage)
-    }
+      await savePublicDrafts(publicDraftsStorage)
 
-    if (pendingTimestamp) {
-      await deletePendingQueueSubmission(pendingTimestamp)
-    }
-
-    if (conflictError) {
-      if (pendingTimestamp && isUsingPrivateDrafts) {
-        const localDraftsStorage = await getLocalDraftsFromStorage()
-        await setAndBroadcastDrafts({
-          localDraftsStorage,
-          abortSignal,
-          priorityFn: undefined,
-        })
+      if (pendingTimestamp) {
+        await deletePendingQueueSubmission(pendingTimestamp)
       }
-    } else {
+
+      await broadcastPublicDrafts(publicDraftsStorage)
+    }
+
+    if (!conflictError) {
       syncDrafts({
         throwError: false,
         formsAppId: draftSubmission.formsAppId,
@@ -789,13 +789,16 @@ async function deleteDraft(
   }
 }
 
-async function setAndBroadcastPublicDrafts(publicDrafts: DraftSubmission[]) {
+async function savePublicDrafts(publicDrafts: DraftSubmission[]) {
   await utilsService.localForage.setItem(
     generatePublicDraftsKey(),
     publicDrafts,
   )
 
   console.log('Public drafts have been updated', publicDrafts)
+}
+
+async function broadcastPublicDrafts(publicDrafts: DraftSubmission[]) {
   const localFormSubmissionDrafts =
     await generatePublicLocalFormSubmissionDraftsFromStorage(publicDrafts)
   await executeDraftsListeners(
@@ -803,15 +806,12 @@ async function setAndBroadcastPublicDrafts(publicDrafts: DraftSubmission[]) {
   )
 }
 
-async function setAndBroadcastDrafts({
-  localDraftsStorage,
-  abortSignal,
-  priorityFn,
-}: {
-  localDraftsStorage: LocalDraftsStorage
-  abortSignal: AbortSignal | undefined
-  priorityFn: PriorityFn | undefined
-}): Promise<{ downloadDraftsSubmissionData: () => Promise<void> }> {
+async function setAndBroadcastPublicDrafts(publicDrafts: DraftSubmission[]) {
+  await savePublicDrafts(publicDrafts)
+  await broadcastPublicDrafts(publicDrafts)
+}
+
+async function saveLocalDrafts(localDraftsStorage: LocalDraftsStorage) {
   const username = getUsername()
   if (!username) {
     throw new OneBlinkAppsError(
@@ -827,6 +827,17 @@ async function setAndBroadcastDrafts({
   )
 
   console.log('Drafts have been updated', localDraftsStorage)
+}
+
+async function broadcastLocalDrafts({
+  localDraftsStorage,
+  abortSignal,
+  priorityFn,
+}: {
+  localDraftsStorage: LocalDraftsStorage
+  abortSignal: AbortSignal | undefined
+  priorityFn: PriorityFn | undefined
+}): Promise<{ downloadDraftsSubmissionData: () => Promise<void> }> {
   const { downloadDraftsSubmissionData } =
     await generateLocalFormSubmissionDraftsFromStorage({
       localDraftsStorage,
@@ -840,6 +851,23 @@ async function setAndBroadcastDrafts({
       await executeDraftsListeners(localFormSubmissionDrafts)
     },
   }
+}
+
+async function setAndBroadcastDrafts({
+  localDraftsStorage,
+  abortSignal,
+  priorityFn,
+}: {
+  localDraftsStorage: LocalDraftsStorage
+  abortSignal: AbortSignal | undefined
+  priorityFn: PriorityFn | undefined
+}): Promise<{ downloadDraftsSubmissionData: () => Promise<void> }> {
+  await saveLocalDrafts(localDraftsStorage)
+  return await broadcastLocalDrafts({
+    localDraftsStorage,
+    abortSignal,
+    priorityFn,
+  })
 }
 
 let _isSyncingDrafts = false
