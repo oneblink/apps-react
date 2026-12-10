@@ -401,12 +401,28 @@ async function upsertDraft({
     const isUsingPrivateDrafts = await checkIfUsingPrivateDrafts(
       draftSubmission.formsAppId,
     )
-    const formSubmissionDraftVersion = await saveDraftSubmission({
-      draftSubmission,
-      autoSaveKey,
-      onProgress,
-      skipUpload: !isUsingPrivateDrafts,
-    })
+    let formSubmissionDraftVersion:
+      | SubmissionTypes.FormSubmissionDraftVersion
+      | undefined
+    let conflictError: OneBlinkAppsError | undefined
+    try {
+      formSubmissionDraftVersion = await saveDraftSubmission({
+        draftSubmission,
+        autoSaveKey,
+        onProgress,
+        skipUpload: !isUsingPrivateDrafts,
+      })
+    } catch (error) {
+      if (
+        error instanceof OneBlinkAppsError &&
+        error.httpStatusCode === 409 &&
+        !!error.conflict
+      ) {
+        conflictError = error
+      } else {
+        throw error
+      }
+    }
 
     if (isUsingPrivateDrafts) {
       const localDraftsStorage = await getLocalDraftsFromStorage()
@@ -425,9 +441,15 @@ async function upsertDraft({
             )
         }
       } else {
+        const draftSubmissionToSave: DraftSubmission = conflictError
+          ? {
+              ...draftSubmission,
+              uploadError: conflictError.message,
+            }
+          : draftSubmission
         console.log(
           'Draft could not be saved on server, saving locally to sync later',
-          draftSubmission,
+          draftSubmissionToSave,
         )
         let updated = false
 
@@ -440,7 +462,7 @@ async function upsertDraft({
                   formSubmissionDraftId
                 ) {
                   updated = true
-                  return draftSubmission
+                  return draftSubmissionToSave
                 }
                 return unsyncedDraftSubmission
               },
@@ -453,7 +475,9 @@ async function upsertDraft({
         }
 
         if (!updated) {
-          localDraftsStorage.unsyncedDraftSubmissions.push(draftSubmission)
+          localDraftsStorage.unsyncedDraftSubmissions.push(
+            draftSubmissionToSave,
+          )
         }
       }
 
@@ -463,6 +487,10 @@ async function upsertDraft({
         priorityFn: undefined,
       })
       await downloadDraftsSubmissionData()
+
+      if (conflictError) {
+        throw conflictError
+      }
     } else {
       let updated = false
       const publicDraftsStorage = (await getPublicDraftsFromStorage()).map(
