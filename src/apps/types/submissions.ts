@@ -97,6 +97,10 @@ export type DraftSubmission = DraftSubmissionInput & {
    * the draft locally for offline capability
    */
   formSubmissionDraftId: string
+  /**
+   * Error message if the draft failed to upload to the server.
+   */
+  uploadError?: string
 }
 
 export type LocalFormSubmissionDraft = Omit<
@@ -110,6 +114,8 @@ export type LocalFormSubmissionDraft = Omit<
   versions: SubmissionTypes.FormSubmissionDraftVersion[] | undefined
   /** `true` if the draft was created by a public user (not logged in). */
   isPublic?: boolean
+  /** Error message if the draft failed to upload to the server. */
+  uploadError?: string
 } & (
     | {
         downloadStatus: 'PENDING' | 'DOWNLOADING' | 'NOT_AVAILABLE'

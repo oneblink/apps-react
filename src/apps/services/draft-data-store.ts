@@ -9,6 +9,7 @@ import { SubmissionTypes } from '@oneblink/types'
 import Sentry from '../Sentry'
 import { DraftSubmission, ProgressListener } from '../types/submissions'
 import { deleteAutoSaveData } from '../auto-save-service'
+import OneBlinkAppsError from './errors/oneBlinkAppsError'
 
 function getLocalDraftSubmissionKey(formSubmissionDraftId: string) {
   return `DRAFT_SUBMISSION_${formSubmissionDraftId}`
@@ -60,25 +61,41 @@ export async function saveDraftSubmission({
     return
   }
 
+  let formSubmissionDraftVersion:
+    | SubmissionTypes.FormSubmissionDraftVersion
+    | undefined
   try {
     if (!skipUpload) {
-      return await uploadDraftData(draftSubmission, onProgress, abortSignal)
+      formSubmissionDraftVersion = await uploadDraftData(
+        draftSubmission,
+        onProgress,
+        abortSignal,
+      )
     }
   } catch (error) {
-    // Ignoring all errors here as we don't want draft submission data
+    if (
+      error instanceof OneBlinkAppsError &&
+      error.httpStatusCode === 409 &&
+      !!error.conflict
+    ) {
+      throw error
+    }
+    // Ignoring all other errors here as we don't want draft submission data
     // being saved to the cloud to prevent drafts from being saved on the device
     console.warn('Could not upload Draft Data as JSON', error)
     Sentry.captureException(error)
-  } finally {
-    if (typeof autoSaveKey === 'string') {
-      try {
-        await deleteAutoSaveData(draftSubmission.definition.id, autoSaveKey)
-      } catch (error) {
-        console.warn('Error removing auto save data: ', error)
-        Sentry.captureException(error)
-      }
+  }
+
+  if (typeof autoSaveKey === 'string') {
+    try {
+      await deleteAutoSaveData(draftSubmission.definition.id, autoSaveKey)
+    } catch (error) {
+      console.warn('Error removing auto save data: ', error)
+      Sentry.captureException(error)
     }
   }
+
+  return formSubmissionDraftVersion
 }
 
 export async function deleteDraftData(

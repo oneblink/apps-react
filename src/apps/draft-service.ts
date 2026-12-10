@@ -100,6 +100,7 @@ function generateLocalFormSubmissionDraftsFromDraftSubmissions(
         draftSubmission,
         versions: undefined,
         downloadStatus: 'SUCCESS',
+        uploadError: draftSubmission.uploadError,
       })
     }
   }
@@ -923,14 +924,29 @@ async function syncDrafts({
           draftSubmission.title,
         )
         draftSubmission.backgroundUpload = false
-        const formSubmissionDraftVersion = await saveDraftSubmission({
-          draftSubmission,
-          autoSaveKey: undefined,
-          abortSignal,
-          skipUpload: !isUsingPrivateDrafts,
-        })
-        if (!formSubmissionDraftVersion) {
-          newUnsyncedDraftSubmissions.push(draftSubmission)
+        try {
+          const formSubmissionDraftVersion = await saveDraftSubmission({
+            draftSubmission,
+            autoSaveKey: undefined,
+            abortSignal,
+            skipUpload: !isUsingPrivateDrafts,
+          })
+          if (!formSubmissionDraftVersion) {
+            newUnsyncedDraftSubmissions.push(draftSubmission)
+          }
+        } catch (error) {
+          console.warn(
+            'Could not upload unsynced draft data',
+            draftSubmission.title,
+            error,
+          )
+          newUnsyncedDraftSubmissions.push({
+            ...draftSubmission,
+            uploadError:
+              error instanceof Error
+                ? error.message
+                : 'An unknown error occurred while uploading this draft.',
+          })
         }
       }
       // Get local drafts again to ensure nothing has happened while processing
