@@ -472,10 +472,6 @@ async function upsertDraft({
         priorityFn: undefined,
       })
       await downloadDraftsSubmissionData()
-
-      if (conflictError) {
-        throw conflictError
-      }
     } else {
       let updated = false
       const publicDraftsStorage = (await getPublicDraftsFromStorage()).map(
@@ -499,6 +495,11 @@ async function upsertDraft({
     if (pendingTimestamp) {
       await deletePendingQueueSubmission(pendingTimestamp)
     }
+
+    if (conflictError) {
+      throw conflictError
+    }
+
     syncDrafts({
       throwError: false,
       formsAppId: draftSubmission.formsAppId,
