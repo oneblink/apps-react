@@ -2,6 +2,9 @@
 .ob-quill-content > * {
   cursor: text;
 }
+.ob-quill-content a {
+  text-decoration: underline;
+}
 .ob-quill-content.content .ql-list-no-margin {
   margin-top: 0;
   margin-bottom: 0;
