@@ -409,6 +409,10 @@ async function upsertDraft({
         skipUpload: !isUsingPrivateDrafts,
       })
 
+    if (pendingTimestamp) {
+      await deletePendingQueueSubmission(pendingTimestamp)
+    }
+
     if (isUsingPrivateDrafts) {
       const localDraftsStorage = await getLocalDraftsFromStorage()
 
@@ -490,10 +494,6 @@ async function upsertDraft({
         publicDraftsStorage.push(draftSubmission)
       }
       await setAndBroadcastPublicDrafts(publicDraftsStorage)
-    }
-
-    if (pendingTimestamp) {
-      await deletePendingQueueSubmission(pendingTimestamp)
     }
 
     if (conflictError) {
