@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `uploadError` property to `DraftSubmission` and `LocalFormSubmissionDraft`
+
+### Fixed
+
+- draft saving silently falling back to unsynced when an associated resource (such as a deleted job) returns a `409 Conflict` error
+
 ## [13.9.0] - 2026-12-08
 
 ### Added

@@ -15,6 +15,41 @@ import { OneBlinkStorageError } from '@oneblink/storage'
 import generateOneBlinkDownloader from '../generateOneBlinkDownloader'
 import { isOffline } from '../../offline-service'
 
+/**
+ * User-facing messages for the machine-readable conflict codes returned by the
+ * API when a draft references a record that no longer exists or is not
+ * accessible. Unknown codes fall back to a generic message.
+ */
+const draftConflictDetails: Partial<
+  Record<string, { title: string; message: string }>
+> = {
+  JOB_NOT_FOUND: {
+    title: 'Job Unavailable',
+    message:
+      'The job associated with this draft no longer exists, so this draft cannot be saved.',
+  },
+  FORM_SUBMISSION_APPROVAL_NOT_FOUND: {
+    title: 'Approval Unavailable',
+    message:
+      'The approval associated with this draft no longer exists, so this draft cannot be saved.',
+  },
+  TASK_NOT_FOUND: {
+    title: 'Task Unavailable',
+    message:
+      'The task associated with this draft no longer exists, so this draft cannot be saved.',
+  },
+  TASK_GROUP_INSTANCE_NOT_FOUND: {
+    title: 'Task Group Unavailable',
+    message:
+      'The task group associated with this draft no longer exists, so this draft cannot be saved.',
+  },
+  TASK_ACTION_NOT_FOUND: {
+    title: 'Task Action Unavailable',
+    message:
+      'The task action associated with this draft no longer exists, so this draft cannot be saved.',
+  },
+}
+
 async function uploadDraftData(
   draftSubmission: DraftSubmission,
   onProgress?: ProgressListener,
@@ -86,6 +121,21 @@ async function uploadDraftData(
               originalError: error,
               title: 'Unknown Application',
               httpStatusCode: error.httpStatusCode,
+            },
+          )
+        }
+        case 409: {
+          const conflictDetails = error.conflict
+            ? draftConflictDetails[error.conflict]
+            : undefined
+          throw new OneBlinkAppsError(
+            conflictDetails?.message ??
+              'An unknown error has occurred. Please contact support if the problem persists.',
+            {
+              originalError: error,
+              title: conflictDetails?.title,
+              httpStatusCode: error.httpStatusCode,
+              conflict: error.conflict,
             },
           )
         }

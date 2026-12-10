@@ -9,6 +9,7 @@ import { SubmissionTypes } from '@oneblink/types'
 import Sentry from '../Sentry'
 import { DraftSubmission, ProgressListener } from '../types/submissions'
 import { deleteAutoSaveData } from '../auto-save-service'
+import OneBlinkAppsError from './errors/oneBlinkAppsError'
 
 function getLocalDraftSubmissionKey(formSubmissionDraftId: string) {
   return `DRAFT_SUBMISSION_${formSubmissionDraftId}`
@@ -41,6 +42,15 @@ export async function removeLocalDraftSubmission(
   return utilsService.removeLocalForageItem(key)
 }
 
+/**
+ * The outcome of uploading a draft. Both properties are empty when the draft
+ * was not uploaded and should be kept locally to sync later.
+ */
+export type SaveDraftSubmissionResult = {
+  formSubmissionDraftVersion?: SubmissionTypes.FormSubmissionDraftVersion
+  conflictError?: OneBlinkAppsError
+}
+
 export async function saveDraftSubmission({
   draftSubmission,
   autoSaveKey,
@@ -53,32 +63,48 @@ export async function saveDraftSubmission({
   onProgress?: ProgressListener
   abortSignal?: AbortSignal
   skipUpload?: boolean
-}): Promise<SubmissionTypes.FormSubmissionDraftVersion | undefined> {
+}): Promise<SaveDraftSubmissionResult> {
   await setLocalDraftSubmission(draftSubmission)
 
   if (draftSubmission.backgroundUpload) {
-    return
+    return {}
   }
 
+  let result: SaveDraftSubmissionResult = {}
   try {
     if (!skipUpload) {
-      return await uploadDraftData(draftSubmission, onProgress, abortSignal)
+      const formSubmissionDraftVersion = await uploadDraftData(
+        draftSubmission,
+        onProgress,
+        abortSignal,
+      )
+      result = { formSubmissionDraftVersion }
     }
   } catch (error) {
-    // Ignoring all errors here as we don't want draft submission data
+    if (
+      error instanceof OneBlinkAppsError &&
+      error.httpStatusCode === 409 &&
+      !!error.conflict
+    ) {
+      // Return early so the auto save data is kept for the user to retry
+      return { conflictError: error }
+    }
+    // Ignoring all other errors here as we don't want draft submission data
     // being saved to the cloud to prevent drafts from being saved on the device
     console.warn('Could not upload Draft Data as JSON', error)
     Sentry.captureException(error)
-  } finally {
-    if (typeof autoSaveKey === 'string') {
-      try {
-        await deleteAutoSaveData(draftSubmission.definition.id, autoSaveKey)
-      } catch (error) {
-        console.warn('Error removing auto save data: ', error)
-        Sentry.captureException(error)
-      }
+  }
+
+  if (typeof autoSaveKey === 'string') {
+    try {
+      await deleteAutoSaveData(draftSubmission.definition.id, autoSaveKey)
+    } catch (error) {
+      console.warn('Error removing auto save data: ', error)
+      Sentry.captureException(error)
     }
   }
+
+  return result
 }
 
 export async function deleteDraftData(
