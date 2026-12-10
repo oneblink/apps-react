@@ -42,6 +42,15 @@ export async function removeLocalDraftSubmission(
   return utilsService.removeLocalForageItem(key)
 }
 
+/**
+ * The outcome of uploading a draft. Both properties are empty when the draft
+ * was not uploaded and should be kept locally to sync later.
+ */
+export type SaveDraftSubmissionResult = {
+  formSubmissionDraftVersion?: SubmissionTypes.FormSubmissionDraftVersion
+  conflictError?: OneBlinkAppsError
+}
+
 export async function saveDraftSubmission({
   draftSubmission,
   autoSaveKey,
@@ -54,23 +63,22 @@ export async function saveDraftSubmission({
   onProgress?: ProgressListener
   abortSignal?: AbortSignal
   skipUpload?: boolean
-}): Promise<SubmissionTypes.FormSubmissionDraftVersion | undefined> {
+}): Promise<SaveDraftSubmissionResult> {
   await setLocalDraftSubmission(draftSubmission)
 
   if (draftSubmission.backgroundUpload) {
-    return
+    return {}
   }
 
-  let formSubmissionDraftVersion:
-    | SubmissionTypes.FormSubmissionDraftVersion
-    | undefined
+  let result: SaveDraftSubmissionResult = {}
   try {
     if (!skipUpload) {
-      formSubmissionDraftVersion = await uploadDraftData(
+      const formSubmissionDraftVersion = await uploadDraftData(
         draftSubmission,
         onProgress,
         abortSignal,
       )
+      result = { formSubmissionDraftVersion }
     }
   } catch (error) {
     if (
@@ -78,7 +86,8 @@ export async function saveDraftSubmission({
       error.httpStatusCode === 409 &&
       !!error.conflict
     ) {
-      throw error
+      // Return early so the auto save data is kept for the user to retry
+      return { conflictError: error }
     }
     // Ignoring all other errors here as we don't want draft submission data
     // being saved to the cloud to prevent drafts from being saved on the device
@@ -95,7 +104,7 @@ export async function saveDraftSubmission({
     }
   }
 
-  return formSubmissionDraftVersion
+  return result
 }
 
 export async function deleteDraftData(

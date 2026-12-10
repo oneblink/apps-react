@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { OneBlinkStorageError } from '@oneblink/storage'
+import { SubmissionTypes } from '@oneblink/types'
 import { saveDraftSubmission } from '../../../src/apps/services/draft-data-store'
 import { uploadDraftData } from '../../../src/apps/services/api/drafts'
 import OneBlinkAppsError from '../../../src/apps/services/errors/oneBlinkAppsError'
@@ -85,7 +86,22 @@ describe('draft saving with deleted job', () => {
     })
   })
 
-  it('saveDraftSubmission rethrows 409 conflict error without removing local draft or deleting auto-save data', async () => {
+  it('saveDraftSubmission returns the version when the upload succeeds', async () => {
+    const version = {
+      id: 'version-1',
+    } as SubmissionTypes.FormSubmissionDraftVersion
+    mockUploadFormSubmissionDraft.mockResolvedValue(version)
+
+    const result = await saveDraftSubmission({
+      draftSubmission: mockDraftSubmission,
+      autoSaveKey: 'auto-save-key',
+    })
+
+    expect(result).toEqual({ formSubmissionDraftVersion: version })
+    expect(mockDeleteAutoSaveData).toHaveBeenCalledWith(10, 'auto-save-key')
+  })
+
+  it('saveDraftSubmission returns the conflict error for 409 conflicts without removing local draft or deleting auto-save data', async () => {
     mockUploadFormSubmissionDraft.mockRejectedValue(
       new OneBlinkStorageError('Job not found', {
         httpStatusCode: 409,
@@ -93,13 +109,13 @@ describe('draft saving with deleted job', () => {
       }),
     )
 
-    await expect(
-      saveDraftSubmission({
-        draftSubmission: mockDraftSubmission,
-        autoSaveKey: 'auto-save-key',
-      }),
-    ).rejects.toBeInstanceOf(OneBlinkAppsError)
+    const result = await saveDraftSubmission({
+      draftSubmission: mockDraftSubmission,
+      autoSaveKey: 'auto-save-key',
+    })
 
+    expect(result.conflictError).toBeInstanceOf(OneBlinkAppsError)
+    expect(result.formSubmissionDraftVersion).toBeUndefined()
     expect(mockRemoveLocalForageItem).not.toHaveBeenCalled()
     expect(mockDeleteAutoSaveData).not.toHaveBeenCalled()
   })
@@ -131,7 +147,7 @@ describe('draft saving with deleted job', () => {
       autoSaveKey: 'auto-save-key',
     })
 
-    expect(result).toBeUndefined()
+    expect(result).toEqual({})
     expect(mockRemoveLocalForageItem).not.toHaveBeenCalled()
     expect(mockDeleteAutoSaveData).toHaveBeenCalledWith(10, 'auto-save-key')
   })
@@ -148,7 +164,7 @@ describe('draft saving with deleted job', () => {
       autoSaveKey: 'auto-save-key',
     })
 
-    expect(result).toBeUndefined()
+    expect(result).toEqual({})
     expect(mockRemoveLocalForageItem).not.toHaveBeenCalled()
     expect(mockDeleteAutoSaveData).toHaveBeenCalledWith(10, 'auto-save-key')
   })

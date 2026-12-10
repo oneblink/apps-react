@@ -401,28 +401,13 @@ async function upsertDraft({
     const isUsingPrivateDrafts = await checkIfUsingPrivateDrafts(
       draftSubmission.formsAppId,
     )
-    let formSubmissionDraftVersion:
-      | SubmissionTypes.FormSubmissionDraftVersion
-      | undefined
-    let conflictError: OneBlinkAppsError | undefined
-    try {
-      formSubmissionDraftVersion = await saveDraftSubmission({
+    const { formSubmissionDraftVersion, conflictError } =
+      await saveDraftSubmission({
         draftSubmission,
         autoSaveKey,
         onProgress,
         skipUpload: !isUsingPrivateDrafts,
       })
-    } catch (error) {
-      if (
-        error instanceof OneBlinkAppsError &&
-        error.httpStatusCode === 409 &&
-        !!error.conflict
-      ) {
-        conflictError = error
-      } else {
-        throw error
-      }
-    }
 
     if (isUsingPrivateDrafts) {
       const localDraftsStorage = await getLocalDraftsFromStorage()
@@ -953,16 +938,23 @@ async function syncDrafts({
         )
         draftSubmission.backgroundUpload = false
         try {
-          const formSubmissionDraftVersion = await saveDraftSubmission({
-            draftSubmission,
-            autoSaveKey: undefined,
-            abortSignal,
-            skipUpload: !isUsingPrivateDrafts,
-          })
-          if (!formSubmissionDraftVersion) {
+          const { formSubmissionDraftVersion, conflictError } =
+            await saveDraftSubmission({
+              draftSubmission,
+              autoSaveKey: undefined,
+              abortSignal,
+              skipUpload: !isUsingPrivateDrafts,
+            })
+          if (conflictError) {
+            newUnsyncedDraftSubmissions.push({
+              ...draftSubmission,
+              uploadError: conflictError.message,
+            })
+          } else if (!formSubmissionDraftVersion) {
             newUnsyncedDraftSubmissions.push(draftSubmission)
           }
         } catch (error) {
+          // Unexpected errors (e.g. local storage) keep the draft and flag it
           console.warn(
             'Could not upload unsynced draft data',
             draftSubmission.title,
