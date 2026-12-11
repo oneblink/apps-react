@@ -11,6 +11,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - `uploadError` property to `DraftSubmission` and `LocalFormSubmissionDraft`
 
+### Changed
+
+- CivicPlus Pay receipts send `formSubmissionPaymentId` from the payment redirect when verifying and acknowledging a transaction
+
 ### Fixed
 
 - draft saving silently falling back to unsynced when an associated resource (such as a deleted job) returns a `409 Conflict` error
