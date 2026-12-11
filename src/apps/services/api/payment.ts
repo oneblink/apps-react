@@ -313,7 +313,7 @@ const acknowledgeCPPayTransaction = async (
   formId: number,
   payload: unknown,
 ): Promise<void> => {
-  const url = `${tenants.current.apiOrigin}/forms/${formId}/cp-pay-acknowledge`
+  const url = `${tenants.current.apiOrigin}/v2/forms/${formId}/cp-pay-acknowledge`
   console.log('Attempting to acknowledge CP Pay transaction', url)
   await postRequest(url, payload).catch((error) => {
     Sentry.captureException(error)

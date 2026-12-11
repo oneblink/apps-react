@@ -27,28 +27,33 @@ class CPPayPaymentProvider implements PaymentProvider<SubmissionEventTypes.CPPay
   formSubmissionResult: FormSubmissionResult
 
   async verifyPaymentTransaction(query: Record<string, unknown>) {
-    const { transactionId, externalReferenceId: submissionId } = query
-    if (typeof transactionId !== 'string' || !submissionId) {
+    const { formSubmissionPaymentId } = query
+    if (typeof formSubmissionPaymentId !== 'string') {
       throw new OneBlinkAppsError(
         'Transactions can not be verified unless navigating here directly after a payment.',
-      )
-    }
-    if (this.formSubmissionResult.submissionId !== submissionId) {
-      throw new OneBlinkAppsError(
-        'It looks like you are attempting to view a receipt for the incorrect payment.',
       )
     }
 
     const transaction = await verifyPaymentTransaction<
       components['schemas']['TransactionDetailsViewModelResponseEnvelope']
-    >(`/forms/${this.formSubmissionResult.definition.id}/cp-pay-verification`, {
-      transactionId,
-      integrationGatewayId: this.paymentSubmissionEvent.configuration.gatewayId,
-    })
+    >(
+      `/v2/forms/${this.formSubmissionResult.definition.id}/cp-pay-verification`,
+      {
+        formSubmissionPaymentId,
+      },
+    )
+    if (
+      this.formSubmissionResult.submissionId !==
+      transaction.result?.externalReferenceId
+    ) {
+      throw new OneBlinkAppsError(
+        'It looks like you are attempting to view a receipt for the incorrect payment.',
+      )
+    }
+
     // Asynchronously acknowledge receipt
     acknowledgeCPPayTransaction(this.formSubmissionResult.definition.id, {
-      transactionId,
-      integrationGatewayId: this.paymentSubmissionEvent.configuration.gatewayId,
+      formSubmissionPaymentId,
     }).catch((error) => {
       console.warn(
         'Error while attempting to acknowledge CP Pay transaction',
@@ -64,7 +69,7 @@ class CPPayPaymentProvider implements PaymentProvider<SubmissionEventTypes.CPPay
           valueClassName: 'cypress-payment-receipt-transaction-id',
           icon: 'shopping_cart',
           label: 'Transaction Id',
-          value: transactionId,
+          value: transaction.result?.id || '',
           allowCopyToClipboard: true,
         },
         generateCreditCardMaskReceiptItem(
