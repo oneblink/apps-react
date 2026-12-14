@@ -17,6 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- required auto-lookup elements announcing "Lookup is required" to screen readers when a value is selected and the lookup runs
 - draft saving silently falling back to unsynced when an associated resource (such as a deleted job) returns a `409 Conflict` error
 
 ## [13.9.0] - 2026-12-08
