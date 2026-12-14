@@ -331,11 +331,45 @@ function LookupNotificationComponent({
       return autoLookupValue
     }
   }, [autoLookupValue, stringifyAutoLookupValue])
+
+  const hasLookupRan = hasLookupFailed || hasLookupSucceeded
+  const lookupWillRun = willStartAutoLookup({
+    isLoading,
+    loadError,
+    areLookupsDisallowed,
+    autoLookupValue,
+    runLookupOnClear,
+    hasLookupRan,
+  })
+  // `isLookingUp` is otherwise set in the effect below, which runs after
+  // paint. A required auto-lookup element is invalid until that lookup
+  // finishes ("Lookup is required"), and the message is an alert. VoiceOver
+  // announces an alert that is painted for a single frame when an option is
+  // selected. Updating during render makes React discard this pass and retry
+  // before paint, so the alert is never committed. Only the effect's
+  // dependencies are tracked: those are the renders on which the effect will
+  // actually start the lookup.
+  const [trackedAutoLookup, setTrackedAutoLookup] = React.useState({
+    value: autoLookupValueString,
+    isLoading,
+  })
+  if (
+    autoLookupValueString !== trackedAutoLookup.value ||
+    isLoading !== trackedAutoLookup.isLoading
+  ) {
+    setTrackedAutoLookup({
+      value: autoLookupValueString,
+      isLoading,
+    })
+    if (lookupWillRun) {
+      setIsLookingUp(true)
+    }
+  }
+
   React.useEffect(() => {
     if (isLoading || loadError) {
       return
     }
-    const hasLookupRan = hasLookupFailed || hasLookupSucceeded
 
     // For lookups configured with `runLookupOnClear` set to true, we want to
     // allow empty values for `autoLookupValue`, but only if the lookup has
@@ -517,6 +551,39 @@ export default function LookupNotification(props: Props) {
   }
 
   return <>{props.children}</>
+}
+
+/**
+ * Whether the auto-lookup effect will call `triggerLookup` and that call will
+ * set `isLookingUp`. Must stay aligned with the effect: it skips while lookup
+ * configuration is loading or failed, skips when lookups are disallowed, and
+ * skips an empty value unless `runLookupOnClear` and a lookup has already run.
+ */
+function willStartAutoLookup({
+  isLoading,
+  loadError,
+  areLookupsDisallowed,
+  autoLookupValue,
+  runLookupOnClear,
+  hasLookupRan,
+}: {
+  isLoading: boolean
+  loadError: Error | null
+  areLookupsDisallowed: boolean
+  autoLookupValue: unknown
+  runLookupOnClear: boolean
+  hasLookupRan: boolean
+}) {
+  if (isLoading || loadError || areLookupsDisallowed) {
+    return false
+  }
+  if (
+    (autoLookupValue === undefined || autoLookupValue === null) &&
+    (!runLookupOnClear || !hasLookupRan)
+  ) {
+    return false
+  }
+  return true
 }
 
 async function fetchLookup(
