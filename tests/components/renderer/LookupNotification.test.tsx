@@ -94,9 +94,15 @@ function AlertProbe({ message }: { message: string | undefined }) {
   return <FormElementValidationMessage message={message} />
 }
 
-function Harness({ onLookup }: { onLookup: FormElementLookupHandler }) {
-  const [value, setValue] = React.useState<string | undefined>(undefined)
-  const [isDirty, setIsDirty] = React.useState(false)
+function Harness({
+  onLookup,
+  initialValue,
+}: {
+  onLookup: FormElementLookupHandler
+  initialValue?: string
+}) {
+  const [value, setValue] = React.useState<string | undefined>(initialValue)
+  const [isDirty, setIsDirty] = React.useState(initialValue !== undefined)
   const validationMessage = isDirty && value ? 'Lookup is required' : undefined
 
   return (
@@ -128,6 +134,9 @@ function Harness({ onLookup }: { onLookup: FormElementLookupHandler }) {
               isDirty={isDirty}
               setIsDirty={() => setIsDirty(true)}
             />
+            <button type="button" onClick={() => setValue(undefined)}>
+              Clear
+            </button>
           </>
         </LookupNotification>
       </FormSubmissionModelContextProvider>
@@ -136,6 +145,7 @@ function Harness({ onLookup }: { onLookup: FormElementLookupHandler }) {
 }
 
 let unmount: (() => Promise<void>) | undefined
+let currentRoot: ReturnType<typeof createRoot> | undefined
 
 beforeEach(() => {
   lookups.isLoading = false
@@ -147,15 +157,20 @@ afterEach(async () => {
   if (unmount) {
     await unmount()
     unmount = undefined
+    currentRoot = undefined
   }
   document.body.replaceChildren()
 })
 
-async function render(onLookup: FormElementLookupHandler = vi.fn()) {
+async function render(
+  onLookup: FormElementLookupHandler = vi.fn(),
+  initialValue?: string,
+) {
   const container = document.body.appendChild(document.createElement('div'))
   const root = createRoot(container)
+  currentRoot = root
   await React.act(async () => {
-    root.render(<Harness onLookup={onLookup} />)
+    root.render(<Harness onLookup={onLookup} initialValue={initialValue} />)
   })
   unmount = () => React.act(async () => root.unmount())
   return container
@@ -200,5 +215,63 @@ describe('auto-lookup validation announcements', () => {
     expect(
       container.querySelector('.cypress-validation-message')?.textContent,
     ).toContain('Lookup is required')
+  })
+
+  test('does not render the lookup required alert when changing from one option to another', async () => {
+    const onLookup = vi.fn()
+    const container = await render(onLookup)
+
+    await selectOption(container, 'option-1')
+    alertSnapshots.length = 0
+
+    await selectOption(container, 'option-2')
+
+    expect(onLookup).toHaveBeenCalledTimes(2)
+    expect(alertSnapshots.some((snapshot) => snapshot.showing)).toBe(false)
+    expect(alertSnapshots.some((snapshot) => snapshot.isLookingUp)).toBe(true)
+    expect(container.querySelector('.cypress-validation-message')).toBeNull()
+  })
+
+  test('marks lookup in progress during render when lookup config finishes loading for an existing value', async () => {
+    lookups.isLoading = true
+    const onLookup = vi.fn()
+    const container = await render(onLookup, 'option-1')
+
+    expect(onLookup).not.toHaveBeenCalled()
+
+    alertSnapshots.length = 0
+    lookups.isLoading = false
+    await React.act(async () => {
+      currentRoot?.render(
+        <Harness onLookup={onLookup} initialValue="option-1" />,
+      )
+    })
+
+    expect(onLookup).toHaveBeenCalledTimes(1)
+    expect(alertSnapshots.some((snapshot) => snapshot.showing)).toBe(false)
+    expect(alertSnapshots.some((snapshot) => snapshot.isLookingUp)).toBe(true)
+    expect(container.querySelector('.cypress-validation-message')).toBeNull()
+  })
+
+  test('does not stay in looking-up state when clearing a value without runLookupOnClear', async () => {
+    const onLookup = vi.fn()
+    const container = await render(onLookup)
+
+    await selectOption(container, 'option-1')
+    alertSnapshots.length = 0
+
+    const clearButton = container.querySelector<HTMLButtonElement>('button')
+    if (!clearButton) {
+      throw new Error('Clear button was not rendered')
+    }
+    await React.act(async () => {
+      clearButton.click()
+    })
+
+    expect(onLookup).toHaveBeenCalledTimes(1)
+    expect(alertSnapshots.at(-1)?.isLookingUp).toBe(false)
+    expect(
+      container.querySelector('.ob-lookup__notification.is-looking-up'),
+    ).toBeNull()
   })
 })
