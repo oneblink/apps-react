@@ -29,6 +29,11 @@ import FormElementFiles, {
   stringifyAttachments,
 } from '../../form-elements/FormElementFiles'
 import FormElementForm from '../../form-elements/FormElementForm'
+import {
+  ELEMENTS_COLUMNS_CLASS_NAME,
+  getColumnSpanClassName,
+  hasColumns,
+} from '../../utils/column-span'
 import FormElementSection from '../../form-elements/FormElementSection'
 import FormElementCamera from '../../form-elements/FormElementCamera'
 import FormElementSummary from '../../form-elements/FormElementSummary'
@@ -268,8 +273,9 @@ const FormElementSwitchContainer = React.memo(
        */
       parentReadOnly?: boolean
       /**
-       * When set, this value is used as this element’s `readOnly` instead of the
-       * usual calculation. See `readOnlyOverride` on `OneBlinkFormElements`.
+       * When set, this value is used as this element’s `readOnly` instead of
+       * the usual calculation. See `readOnlyOverride` on
+       * `OneBlinkFormElements`.
        */
       readOnlyOverride?: boolean
     },
@@ -326,8 +332,13 @@ const FormElementSwitchContainer = React.memo(
           'ob-element cypress-element-container',
           element.customCssClasses,
           validationClassName,
+          getColumnSpanClassName(element),
           {
             'is-hidden': isElementHiddenForAudience(element, audience),
+            // Nested form elements are rendered directly in this element
+            [ELEMENTS_COLUMNS_CLASS_NAME]:
+              (element.type === 'form' || element.type === 'infoPage') &&
+              hasColumns(element.elements),
           },
         )}
         data-cypress-element-name={element.name}

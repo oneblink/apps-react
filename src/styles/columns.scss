@@ -1,0 +1,45 @@
+// Elements flow into rows (wrapping like text) on desktop, and are full width
+// on smaller screens
+@media screen and (min-width: $desktop) {
+  .ob-elements__columns {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    column-gap: $column-gap * 2;
+    align-items: start;
+
+    // Other children of the parent, e.g. buttons, are full width too
+    > * {
+      grid-column: 1 / -1;
+    }
+
+    > .ob-element__column-span-one-third {
+      grid-column: span 2;
+    }
+
+    > .ob-element__column-span-one-half {
+      grid-column: span 3;
+    }
+
+    > .ob-element__column-span-two-thirds {
+      grid-column: span 4;
+    }
+  }
+
+  // The remove button floats beside the first element without columns, which
+  // a grid ignores, so it goes on its own row instead
+  .ob-repeatable-set .ob-repeatable-set__container.ob-elements__columns {
+    > .ob-repeatable-set__button-remove-top {
+      justify-self: end;
+      margin-bottom: $size-8;
+    }
+
+    > .ob-element:nth-child(2) {
+      margin-top: 0;
+    }
+  }
+
+  // Overrides `display: block` on the active page from bulma-steps
+  .steps .steps-content .step-content.is-active.ob-elements__columns {
+    display: grid;
+  }
+}

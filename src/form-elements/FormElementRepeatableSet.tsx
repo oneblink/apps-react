@@ -26,6 +26,7 @@ import useFormElementRepeatableSetEntries from '../hooks/useFormElementRepeatabl
 import useElementAriaDescribedby from '../hooks/useElementAriaDescribedby'
 import MaterialIcon from '../components/MaterialIcon'
 import ElementDOMId, { getElementLabelDOMId } from '../utils/elementDOMIds'
+import { ELEMENTS_COLUMNS_CLASS_NAME, hasColumns } from '../utils/column-span'
 import { Collapse } from '@mui/material'
 import FormElementValidationMessage from '../components/renderer/FormElementValidationMessage'
 
@@ -737,6 +738,9 @@ const RepeatableSetEntry = React.memo<RepeatableSetEntryProps>(
               className={clsx(
                 'ob-repeatable-set__container cypress-repeatable-set-container',
                 validationClassName,
+                {
+                  [ELEMENTS_COLUMNS_CLASS_NAME]: hasColumns(element.elements),
+                },
               )}
             >
               {(!element.layout || element.layout === 'SINGLE_ADD_BUTTON') && (
