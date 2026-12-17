@@ -1,0 +1,70 @@
+// Elements flow into rows (wrapping like text) on desktop, and are full width
+// on smaller screens, or when the form itself is too narrow, e.g. in a preview
+$columns-min-form-width: 700px;
+
+.steps .steps-content {
+  container-name: ob-elements;
+  container-type: inline-size;
+}
+
+@media screen and (min-width: $desktop) {
+  @container ob-elements (min-width: #{$columns-min-form-width}) {
+    .ob-elements__columns {
+      display: grid;
+      // A `columnSpan` is out of 12, but this grid has 6 columns, so spans are
+      // halved below, e.g. a `columnSpan` of 4 is `span 2`. The gaps between
+      // columns have a fixed width, so 12 columns (11 gaps) would overflow narrow
+      // containers sooner than 6 columns (5 gaps).
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      column-gap: $column-gap * 2;
+      align-items: start;
+
+      // Other children of the parent, e.g. buttons, are full width too
+      > * {
+        grid-column: 1 / -1;
+      }
+
+      > .ob-element__column-span-one-third {
+        grid-column: span 2;
+      }
+
+      > .ob-element__column-span-one-half {
+        grid-column: span 3;
+      }
+
+      > .ob-element__column-span-two-thirds {
+        grid-column: span 4;
+      }
+
+      // Only the last element has no bottom margin by default, so the elements
+      // beside it would leave space below the row. The margin is still needed when
+      // something else comes after the elements, e.g. a button.
+      > .ob-element.ob-element__last-row:has(~ .ob-element:last-child) {
+        margin-bottom: 0;
+      }
+
+      // The remove button floats beside the first element without columns, which
+      // a grid ignores, so it goes on its own row instead
+      > .ob-button_remove.ob-repeatable-set__button-remove-top {
+        justify-self: end;
+        // Includes the top margin removed from the first element below
+        margin-bottom: $size-8 + $size-6;
+      }
+
+      > .ob-repeatable-set__button-remove-bottom {
+        justify-self: start;
+      }
+    }
+
+    // The second child of any parent in a repeatable set has a top margin, which
+    // would misalign it with the other elements on its row
+    .ob-repeatable-set .ob-elements__columns > .ob-element:nth-child(2) {
+      margin-top: 0;
+    }
+
+    // Overrides `display: block` on the active page from bulma-steps
+    .steps .steps-content .step-content.is-active.ob-elements__columns {
+      display: grid;
+    }
+  }
+}

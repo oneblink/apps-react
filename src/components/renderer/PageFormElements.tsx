@@ -2,6 +2,10 @@ import * as React from 'react'
 import clsx from 'clsx'
 import { FormTypes, SubmissionTypes } from '@oneblink/types'
 import OneBlinkFormElements from './OneBlinkFormElements'
+import {
+  ELEMENTS_COLUMNS_CLASS_NAME,
+  hasColumns,
+} from '../../utils/column-span'
 import useFormDefinition from '../../hooks/useFormDefinition'
 import {
   FormElementLookupHandler,
@@ -164,6 +168,7 @@ function PageFormElements({
           id={pageElement.id}
           key={pageElement.id}
           className={clsx('ob-page step-content cypress-page', {
+            [ELEMENTS_COLUMNS_CLASS_NAME]: hasColumns(pageElement.elements),
             'is-active': !isHiddenFromAudience,
             'is-invisible': !isActive && !isHiddenFromAudience,
             'is-hidden': isHiddenFromAudience,

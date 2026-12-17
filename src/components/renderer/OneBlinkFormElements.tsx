@@ -81,6 +81,13 @@ import {
 } from '../../types/form'
 import { attachmentsService } from '../../apps'
 import FormElementAPINSWLiquorLicence from '../../form-elements/FormElementAPINSWLiquorLicence'
+import {
+  ELEMENTS_COLUMNS_CLASS_NAME,
+  LAST_ROW_CLASS_NAME,
+  getColumnSpanClassName,
+  getLastRow,
+  hasColumns,
+} from '../../utils/column-span'
 import ElementDOMId from '../../utils/elementDOMIds'
 import { ArcGISWebMapElementValue } from '@oneblink/types/typescript/arcgis'
 import FormElementPointCadastralParcel from '../../form-elements/FormElementPointCadastralParcel'
@@ -165,6 +172,33 @@ function OneBlinkFormElements<T extends FormTypes._NestedElementsElement>({
 }: Props<T>) {
   const audience = useFormAudience()
   const isFormReadOnly = useFormIsReadOnly()
+
+  const lastRow = React.useMemo(() => {
+    if (!hasColumns(elements)) {
+      return []
+    }
+    return getLastRow(
+      elements.filter((element) => {
+        const key = 'name' in element ? element.name : element.id
+        return (
+          !formElementsConditionallyShown?.[key]?.isHidden &&
+          !isElementHiddenForAudience(element, audience) &&
+          // Captchas are only rendered when making a new submission
+          !(
+            element.type === 'captcha' &&
+            (audience === 'APPROVER' || isFormReadOnly || readOnly)
+          )
+        )
+      }),
+    )
+  }, [
+    audience,
+    elements,
+    formElementsConditionallyShown,
+    isFormReadOnly,
+    readOnly,
+  ])
+
   return (
     <FormSubmissionModelContextProvider
       elements={parentElement.elements}
@@ -244,6 +278,7 @@ function OneBlinkFormElements<T extends FormTypes._NestedElementsElement>({
             sectionState={sectionState}
             parentReadOnly={readOnly}
             readOnlyOverride={readOnlyOverride}
+            isInLastRow={lastRow.includes(element)}
           />
         )
       })}
@@ -272,6 +307,7 @@ const FormElementSwitchContainer = React.memo(
        * usual calculation. See `readOnlyOverride` on `OneBlinkFormElements`.
        */
       readOnlyOverride?: boolean
+      isInLastRow: boolean
     },
   ) {
     const { element, formElementValidation, displayValidationMessage } = props
@@ -326,8 +362,14 @@ const FormElementSwitchContainer = React.memo(
           'ob-element cypress-element-container',
           element.customCssClasses,
           validationClassName,
+          getColumnSpanClassName(element),
           {
             'is-hidden': isElementHiddenForAudience(element, audience),
+            [LAST_ROW_CLASS_NAME]: props.isInLastRow,
+            // Nested form elements are rendered directly in this element
+            [ELEMENTS_COLUMNS_CLASS_NAME]:
+              (element.type === 'form' || element.type === 'infoPage') &&
+              hasColumns(element.elements),
           },
         )}
         data-cypress-element-name={element.name}

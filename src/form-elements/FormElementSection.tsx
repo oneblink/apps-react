@@ -20,6 +20,7 @@ import {
 } from '../components/renderer/FormElementLabelContainer'
 import useValidationClass from '../hooks/useValidationClass'
 import MaterialIcon from '../components/MaterialIcon'
+import { ELEMENTS_COLUMNS_CLASS_NAME, hasColumns } from '../utils/column-span'
 import { IsSectionExpandedProvider } from '../hooks/useIsSectionExpanded'
 
 function sectionStateToBoolean(state: 'COLLAPSED' | 'EXPANDED') {
@@ -216,6 +217,12 @@ function FormElementSection<T extends FormTypes._NestedElementsElement>({
           root: 'ob-section__content',
           entered: 'ob-section__expanded',
           hidden: 'ob-section__collapsed',
+          // Elements are rendered in another container when they can be
+          // collapsed from the bottom
+          wrapperInner: clsx({
+            [ELEMENTS_COLUMNS_CLASS_NAME]:
+              !element.canCollapseFromBottom && hasColumns(element.elements),
+          }),
         }}
       >
         <SectionElementsWrapper
@@ -251,7 +258,11 @@ const SectionElementsWrapper = ({
   onCollapse: () => void
 }) => {
   return element.canCollapseFromBottom ? (
-    <div className="ob-section__collapsible-content-container">
+    <div
+      className={clsx('ob-section__collapsible-content-container', {
+        [ELEMENTS_COLUMNS_CLASS_NAME]: hasColumns(element.elements),
+      })}
+    >
       {children}
 
       <button
