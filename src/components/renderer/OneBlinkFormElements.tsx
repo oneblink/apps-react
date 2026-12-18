@@ -89,6 +89,8 @@ import {
   hasColumns,
 } from '../../utils/column-span'
 import ElementDOMId from '../../utils/elementDOMIds'
+import { checkIsFormElementReadOnly } from '../../utils/read-only-form-elements'
+import useEditableFormElementIds from '../../hooks/useEditableFormElementIds'
 import { ArcGISWebMapElementValue } from '@oneblink/types/typescript/arcgis'
 import FormElementPointCadastralParcel from '../../form-elements/FormElementPointCadastralParcel'
 import FormElementLookupButton from '../../form-elements/FormElementLookupButton'
@@ -172,6 +174,7 @@ function OneBlinkFormElements<T extends FormTypes._NestedElementsElement>({
 }: Props<T>) {
   const audience = useFormAudience()
   const isFormReadOnly = useFormIsReadOnly()
+  const editableFormElementIds = useEditableFormElementIds()
 
   const lastRow = React.useMemo(() => {
     if (!hasColumns(elements)) {
@@ -183,20 +186,28 @@ function OneBlinkFormElements<T extends FormTypes._NestedElementsElement>({
         return (
           !formElementsConditionallyShown?.[key]?.isHidden &&
           !isElementHiddenForAudience(element, audience) &&
-          // Captchas are only rendered when making a new submission
-          !(
-            element.type === 'captcha' &&
-            (audience === 'APPROVER' || isFormReadOnly || readOnly)
-          )
+          !checkIsCaptchaOmitted({
+            element,
+            audience,
+            readOnly:
+              readOnlyOverride ??
+              checkIsFormElementReadOnly(element, {
+                isFormReadOnly,
+                isInheritedReadOnly: readOnly,
+                editableFormElementIds,
+              }),
+          })
         )
       }),
     )
   }, [
     audience,
+    editableFormElementIds,
     elements,
     formElementsConditionallyShown,
     isFormReadOnly,
     readOnly,
+    readOnlyOverride,
   ])
 
   return (
@@ -288,6 +299,27 @@ function OneBlinkFormElements<T extends FormTypes._NestedElementsElement>({
 
 export default React.memo(OneBlinkFormElements)
 
+/**
+ * A captcha proves a human is making a new submission, so it is omitted
+ * whenever this element cannot take new input: an approver edit (not a new
+ * submission), a read-only form, or a `readOnly` ancestor. The last case was
+ * previously handled by stripping captchas from the definition in
+ * `recursivelySetReadOnly`. `useFormValidation` drops the same captchas, so an
+ * omitted one can never block submission with an unreachable error.
+ */
+function checkIsCaptchaOmitted({
+  element,
+  audience,
+  readOnly,
+}: {
+  element: FormTypes.FormElement
+  audience: FormTypes.FormElementHiddenFromAudience
+  /** The element's own `readOnly`, as passed to it when rendering */
+  readOnly: boolean
+}) {
+  return element.type === 'captcha' && (audience === 'APPROVER' || readOnly)
+}
+
 const FormElementSwitchContainer = React.memo(
   function FormElementSwitchContainer(
     props: Omit<
@@ -344,13 +376,7 @@ const FormElementSwitchContainer = React.memo(
       return null
     }
 
-    // A captcha proves a human is making a new submission, so it is omitted
-    // whenever this element cannot take new input: an approver edit (not a new
-    // submission), a read-only form, or a `readOnly` ancestor. The last case was
-    // previously handled by stripping captchas from the definition in
-    // `recursivelySetReadOnly`. `useFormValidation` drops the same captchas, so
-    // an omitted one can never block submission with an unreachable error.
-    if (element.type === 'captcha' && (audience === 'APPROVER' || readOnly)) {
+    if (checkIsCaptchaOmitted({ element, audience, readOnly })) {
       return null
     }
 
