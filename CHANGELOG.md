@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - `uploadError` property to `DraftSubmission` and `LocalFormSubmissionDraft`
+- Support for displaying form elements in columns based on their `columnSpan`
 
 ### Changed
 

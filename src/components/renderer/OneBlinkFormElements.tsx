@@ -81,7 +81,16 @@ import {
 } from '../../types/form'
 import { attachmentsService } from '../../apps'
 import FormElementAPINSWLiquorLicence from '../../form-elements/FormElementAPINSWLiquorLicence'
+import {
+  ELEMENTS_COLUMNS_CLASS_NAME,
+  LAST_ROW_CLASS_NAME,
+  getColumnSpanClassName,
+  getLastRow,
+  hasColumns,
+} from '../../utils/column-span'
 import ElementDOMId from '../../utils/elementDOMIds'
+import { checkIsFormElementReadOnly } from '../../utils/read-only-form-elements'
+import useEditableFormElementIds from '../../hooks/useEditableFormElementIds'
 import { ArcGISWebMapElementValue } from '@oneblink/types/typescript/arcgis'
 import FormElementPointCadastralParcel from '../../form-elements/FormElementPointCadastralParcel'
 import FormElementLookupButton from '../../form-elements/FormElementLookupButton'
@@ -165,6 +174,42 @@ function OneBlinkFormElements<T extends FormTypes._NestedElementsElement>({
 }: Props<T>) {
   const audience = useFormAudience()
   const isFormReadOnly = useFormIsReadOnly()
+  const editableFormElementIds = useEditableFormElementIds()
+
+  const lastRow = React.useMemo(() => {
+    if (!hasColumns(elements)) {
+      return []
+    }
+    return getLastRow(
+      elements.filter((element) => {
+        const key = 'name' in element ? element.name : element.id
+        return (
+          !formElementsConditionallyShown?.[key]?.isHidden &&
+          !isElementHiddenForAudience(element, audience) &&
+          !checkIsCaptchaOmitted({
+            element,
+            audience,
+            readOnly:
+              readOnlyOverride ??
+              checkIsFormElementReadOnly(element, {
+                isFormReadOnly,
+                isInheritedReadOnly: readOnly,
+                editableFormElementIds,
+              }),
+          })
+        )
+      }),
+    )
+  }, [
+    audience,
+    editableFormElementIds,
+    elements,
+    formElementsConditionallyShown,
+    isFormReadOnly,
+    readOnly,
+    readOnlyOverride,
+  ])
+
   return (
     <FormSubmissionModelContextProvider
       elements={parentElement.elements}
@@ -244,6 +289,7 @@ function OneBlinkFormElements<T extends FormTypes._NestedElementsElement>({
             sectionState={sectionState}
             parentReadOnly={readOnly}
             readOnlyOverride={readOnlyOverride}
+            isInLastRow={lastRow.includes(element)}
           />
         )
       })}
@@ -252,6 +298,27 @@ function OneBlinkFormElements<T extends FormTypes._NestedElementsElement>({
 }
 
 export default React.memo(OneBlinkFormElements)
+
+/**
+ * A captcha proves a human is making a new submission, so it is omitted
+ * whenever this element cannot take new input: an approver edit (not a new
+ * submission), a read-only form, or a `readOnly` ancestor. The last case was
+ * previously handled by stripping captchas from the definition in
+ * `recursivelySetReadOnly`. `useFormValidation` drops the same captchas, so an
+ * omitted one can never block submission with an unreachable error.
+ */
+function checkIsCaptchaOmitted({
+  element,
+  audience,
+  readOnly,
+}: {
+  element: FormTypes.FormElement
+  audience: FormTypes.FormElementHiddenFromAudience
+  /** The element's own `readOnly`, as passed to it when rendering */
+  readOnly: boolean
+}) {
+  return element.type === 'captcha' && (audience === 'APPROVER' || readOnly)
+}
 
 const FormElementSwitchContainer = React.memo(
   function FormElementSwitchContainer(
@@ -272,6 +339,7 @@ const FormElementSwitchContainer = React.memo(
        * usual calculation. See `readOnlyOverride` on `OneBlinkFormElements`.
        */
       readOnlyOverride?: boolean
+      isInLastRow: boolean
     },
   ) {
     const { element, formElementValidation, displayValidationMessage } = props
@@ -308,13 +376,7 @@ const FormElementSwitchContainer = React.memo(
       return null
     }
 
-    // A captcha proves a human is making a new submission, so it is omitted
-    // whenever this element cannot take new input: an approver edit (not a new
-    // submission), a read-only form, or a `readOnly` ancestor. The last case was
-    // previously handled by stripping captchas from the definition in
-    // `recursivelySetReadOnly`. `useFormValidation` drops the same captchas, so
-    // an omitted one can never block submission with an unreachable error.
-    if (element.type === 'captcha' && (audience === 'APPROVER' || readOnly)) {
+    if (checkIsCaptchaOmitted({ element, audience, readOnly })) {
       return null
     }
 
@@ -326,8 +388,14 @@ const FormElementSwitchContainer = React.memo(
           'ob-element cypress-element-container',
           element.customCssClasses,
           validationClassName,
+          getColumnSpanClassName(element),
           {
             'is-hidden': isElementHiddenForAudience(element, audience),
+            [LAST_ROW_CLASS_NAME]: props.isInLastRow,
+            // Nested form elements are rendered directly in this element
+            [ELEMENTS_COLUMNS_CLASS_NAME]:
+              (element.type === 'form' || element.type === 'infoPage') &&
+              hasColumns(element.elements),
           },
         )}
         data-cypress-element-name={element.name}
