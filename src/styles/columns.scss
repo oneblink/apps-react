@@ -1,6 +1,5 @@
 // Elements flow into rows (wrapping like text) on desktop, and are full width
 // on smaller screens, or when the form itself is too narrow, e.g. in a preview
-$columns-min-form-width: 700px;
 
 .steps .steps-content {
   container-name: ob-elements;
@@ -8,7 +7,7 @@ $columns-min-form-width: 700px;
 }
 
 @media screen and (min-width: $desktop) {
-  @container ob-elements (min-width: #{$columns-min-form-width}) {
+  @container ob-elements (min-width: #{$mobile}) {
     .ob-elements__columns {
       display: grid;
       // A `columnSpan` is out of 12, but this grid has 6 columns, so spans are
